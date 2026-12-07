@@ -1,0 +1,33 @@
+# Secretos y entorno local
+.env
+
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/*.jar
+
+# IDEs y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Python (analysis/)
+__pycache__/
+*.pyc
+.venv/
+
+# LaTeX (archivos auxiliares)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.log
+*.out
+*.run.xml
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
