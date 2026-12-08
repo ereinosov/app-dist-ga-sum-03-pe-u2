@@ -7,6 +7,7 @@ Cada integrante registra, el día que trabaje: fecha, quiénes estuvieron, qué 
 |       |                       |           |                                  |
 | 7 de diciembre de 2026 | Kevin García | Contenerización de Inspecciones y ensayo local de B1. | Docker Desktop estaba detenido. Se inició y se verificó el motor 29.4.3. |
 | 7 de diciembre de 2026 | Eduardo Reinoso | Estructura inicial del repositorio, README, docs/INTEGRACION.md, .env.example y reparto de bloques del grupo. | Un POST repetido con el mismo turno devuelve 409 desde la segunda solicitud y falsearía el porcentaje de errores de B3; se decidió medir B2 y B3 sobre el GET por id. |
+| 8 de diciembre de 2026 | Eduardo Reinoso | Datos de entorno de las cuatro máquinas, límites de memoria en INTEGRACION.md, .gitattributes, script de entorno y objetivos e hipótesis de B2 y B3. | El `bash` de PowerShell abre WSL sin distribución instalada; se ejecutó el script en Git Bash. Archivos de Kevin aparecían como modificados solo por los saltos de línea (CRLF contra LF); se agregó `.gitattributes`. |
 
 ## 7 de diciembre de 2026 · Kevin García
 
@@ -23,3 +24,13 @@ Me queda integrar el proyecto Spring y las configuraciones de Nginx del equipo. 
 Preparé la base común del repositorio con ayuda de Claude: estructura de carpetas, `.gitignore`, `BITACORA.md`, un `README.md` con encabezado y secciones por completar, `.env.example` y `docs/INTEGRACION.md`. INTEGRACION.md fija puertos, redes, volúmenes, variables de entorno, healthchecks, claims del JWT, formatos del contrato de FORM-TL-03, los casos del stub de Turnos y las columnas de los CSV de `data/`, para que cada bloque pueda desarrollarse sin esperar a los demás.
 
 Al revisar el contrato vimos que un POST repetido con el mismo turno devuelve 409 desde la segunda solicitud. Si B3 repitiera el POST, el porcentaje de errores quedaría falseado, así que B2 y B3 se miden sobre el GET por id de una inspección creada antes con el turno 101. Ese límite (solo se mide lectura) se declarará en el Protocolo del informe.
+
+## 8 de diciembre de 2026 · Eduardo Reinoso
+
+Reuní el entorno de las cuatro máquinas. Bryan y Carlos usan Linux con Docker Engine; Kevin y yo usamos Windows 11 con Docker Desktop. En mi máquina Docker ve 4 CPU y 5,79 GiB de memoria, la más limitada del grupo, así que fijé en INTEGRACION.md los límites de memoria por contenedor tomándola de referencia: unos 3,2 GiB en total con 3 réplicas de Inspecciones. Son valores de partida y se ajustan si algún contenedor muere por falta de memoria.
+
+Escribí `scripts/entorno.sh`, que registra el sistema operativo, el procesador, la RAM y los datos de Docker de cada máquina. Para leer el sistema en Windows usa `Get-CimInstance`. Lo ejecuté primero en PowerShell, donde `bash` abre WSL sin distribución instalada y falla, y después en Git Bash. El resultado quedó en `data/entorno_eduardo.txt`.
+
+`git status` en mi copia marcaba archivos de Kevin como modificados sin cambios reales: solo cambiaban los saltos de línea, CRLF en mi copia y LF en el repo. Agregué `.gitattributes` con `* text=auto eol=lf`.
+
+Escribí los objetivos y las hipótesis de B2 y B3 en `docs/secciones/b2-b3.tex` y las subí antes de medir. En B2 voy a provocar la caída del servicio con `docker kill`, porque `docker stop` no activa la política `unless-stopped`. Claude me sirvió de asistente durante el desarrollo para validar la sintaxis de los comandos y revisar la redacción en LaTeX.
