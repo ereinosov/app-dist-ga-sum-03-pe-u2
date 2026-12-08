@@ -1,0 +1,11 @@
+fecha_hora: 2026-12-08T16:23:52-05:00
+so: Microsoft Windows 11 Home 10.0.26300
+procesador: AMD Ryzen 5 7520U with Radeon Graphics
+hilos_logicos: 8
+ram_fisica_gb: 13.8
+docker_cliente: 29.9.3
+docker_servidor: 29.9.3
+docker_compose: 5.7.0
+docker_so_servidor: Docker Desktop
+docker_memoria_bytes: 6215041024
+docker_cpu: 4
