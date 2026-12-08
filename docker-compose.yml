@@ -1,0 +1,90 @@
+services:
+  db-inspecciones:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Configura POSTGRES_DB en .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Configura POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+    networks: [datos]
+    volumes:
+      - pgdata-inspecciones:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  turnos-stub:
+    image: nginx:1.27.5-alpine
+    volumes:
+      - ./nginx/stub-turnos.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [servicios]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/turnos/101/estado"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  inspecciones:
+    build:
+      context: ./src/inspecciones
+    environment:
+      DB_HOST: ${DB_HOST:?Configura DB_HOST en .env}
+      DB_PORT: ${DB_PORT:?Configura DB_PORT en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Configura POSTGRES_DB en .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Configura POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+      SERVER_PORT: ${SERVER_PORT:?Configura SERVER_PORT en .env}
+      TURNOS_BASE_URL: ${TURNOS_BASE_URL:?Configura TURNOS_BASE_URL en .env}
+      TURNOS_CONNECT_TIMEOUT_MS: ${TURNOS_CONNECT_TIMEOUT_MS:?Configura TURNOS_CONNECT_TIMEOUT_MS en .env}
+      TURNOS_READ_TIMEOUT_MS: ${TURNOS_READ_TIMEOUT_MS:?Configura TURNOS_READ_TIMEOUT_MS en .env}
+      JWT_SECRET: ${JWT_SECRET:?Configura JWT_SECRET en .env}
+      JWT_ISSUER: ${JWT_ISSUER:?Configura JWT_ISSUER en .env}
+    networks: [servicios, datos]
+    depends_on:
+      db-inspecciones:
+        condition: service_healthy
+      turnos-stub:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:1.27.5-alpine
+    ports:
+      - "${GATEWAY_PORT:?Configura GATEWAY_PORT en .env}:8080"
+    volumes:
+      - ./nginx/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [entrada, servicios]
+    depends_on:
+      inspecciones:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/gateway-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  portainer:
+    image: portainer/portainer-ce:2.33.5
+    ports:
+      - "127.0.0.1:${PORTAINER_PORT:?Configura PORTAINER_PORT en .env}:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer-data:/data
+    networks: [entrada]
+    restart: unless-stopped
+
+networks:
+  entrada:
+  servicios:
+  datos:
+    internal: true
+
+volumes:
+  pgdata-inspecciones:
+  portainer-data:
