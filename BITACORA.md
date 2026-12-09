@@ -34,3 +34,16 @@ Escribí `scripts/entorno.sh`, que registra el sistema operativo, el procesador,
 `git status` en mi copia marcaba archivos de Kevin como modificados sin cambios reales: solo cambiaban los saltos de línea, CRLF en mi copia y LF en el repo. Agregué `.gitattributes` con `* text=auto eol=lf`.
 
 Escribí los objetivos y las hipótesis de B2 y B3 en `docs/secciones/b2-b3.tex` y las subí antes de medir. En B2 voy a provocar la caída del servicio con `docker kill`, porque `docker stop` no activa la política `unless-stopped`. Claude me sirvió de asistente durante el desarrollo para validar la sintaxis de los comandos y revisar la redacción en LaTeX.
+
+
+## 9 de diciembre de 2026 · Bryan Lombeida
+
+Revisé el contrato OpenAPI y los acuerdos de `INTEGRACION.md` para definir la estructura interna del microservicio MS-02 Inspecciones mediante una arquitectura por capas.
+
+Preparé mi entorno de desarrollo en Omarchy (Arch Linux). Tenía Java 11 y no disponía de Maven, por lo que instalé OpenJDK 21.0.13.1 y Maven 3.10.0. También verifiqué el funcionamiento de Docker Engine y Docker Compose.
+
+Generé el proyecto base mediante Spring Initializr con el paquete `com.rtv.inspecciones` y las dependencias Spring Web, Spring Data JPA, PostgreSQL Driver, Lombok, Validation y Actuator. Integré el proyecto en `src/inspecciones/`, conservando los archivos de Kevin.
+
+El proyecto generado utilizaba Spring Boot 4.2.0, por lo que corregí el `pom.xml` para utilizar la versión 3.5.16 y adapté las dependencias y plugins. Configuré `application.properties` con las variables de entorno acordadas para PostgreSQL, el puerto del servicio, Actuator y el cliente HTTP de Turnos.
+
+Ejecuté `mvn clean package -DskipTests` y obtuve `BUILD SUCCESS` en 7.046 segundos, generando un JAR ejecutable de 57 MB. Las pruebas quedaron pendientes hasta integrar PostgreSQL. Utilice ChatGPT como asistente para revisar las configuraciones, resolver incompatibilidades y comprender las decisiones técnicas, verificando los cambios mediante la compilación del proyecto en mi máquina.

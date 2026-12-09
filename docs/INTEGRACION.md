@@ -16,7 +16,7 @@ Parámetros comunes del sistema: puertos, redes, variables de entorno, formatos 
 - Volúmenes: `pgdata-inspecciones` (datos de PostgreSQL) y `portainer-data`.
 - Construcción: contexto `./src/inspecciones`, con `Dockerfile`, `Dockerfile.single` y `.dockerignore` en esa carpeta; `docker-compose.yml` en la raíz.
 - El servicio `inspecciones` no lleva `container_name` ni `ports`, para poder escalarlo con `docker compose up --scale inspecciones=3`.
-- Los tags exactos (con versión de parche) los fija Kevin en el compose y los anota en la columna Imagen de esta tabla. La versión de Spring Boot 3.x la anota Bryan en `pom.xml` y aquí.
+- Los tags exactos (con versión de parche) los fija Kevin en el compose y los anota en la columna Imagen de esta tabla. La versión de Spring Boot utilizada por el microservicio Inspecciones es 3.5.16, con Java 21, configurada en `src/inspecciones/pom.xml`. El paquete base del microservicio es `com.rtv.inspecciones`.
 - Límites de memoria por contenedor (`mem_limit` en el compose), iguales en todas las máquinas para que las mediciones sean comparables: `inspecciones` 768 MiB por réplica, `db-inspecciones` 512 MiB, `gateway` 128 MiB, `turnos-stub` 64 MiB y `portainer` 256 MiB. Con 3 réplicas suman unos 3,2 GiB, que caben en los 5,79 GiB que Docker Desktop asigna en la máquina más limitada del grupo. Kevin los aplica en el compose; si un contenedor muere por falta de memoria (`OOMKilled`), se sube su límite, se actualiza esta línea y se avisa al grupo.
 - El heap de la JVM de `inspecciones` se deja en el valor por defecto (25 % del límite del contenedor). Si Bryan observa `OutOfMemoryError`, ajusta `-XX:MaxRAMPercentage` en `JAVA_TOOL_OPTIONS` y lo anota aquí.
 
