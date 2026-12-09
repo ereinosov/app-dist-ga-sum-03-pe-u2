@@ -99,6 +99,7 @@ Escucha en 8081. El servicio hace `GET /turnos/{turnoId}/estado` con timeout de 
 | `b1_build.csv` | variante (una_etapa o multi_etapa), repeticion, tamano_bytes, build_sin_cache_s, build_con_cache_s, arranque_saludable_s, fecha_hora |
 | `b2_recuperacion_<nombre>.csv` | repeticion, fase (bd_detenida o servicio_detenido), codigo_http, codigo_error, estado_salud, tiempo_recuperacion_s, fecha_hora, espera_respuesta_s |
 | `b3_carga_<nombre>.csv` | replicas, repeticion, solicitudes, clientes, latencia_media_ms, p95_ms, rps, errores_pct, fecha_hora |
+| `b3_docker_stats_<nombre>.csv` | replicas, repeticion, contenedor, cpu_pct, memoria_uso, fecha_hora (muestras de `docker stats` durante la carga de B3) |
 | `entorno_<nombre>.txt` | salida del script de `scripts/` con SO, procesador, RAM y versiones de Docker |
 
 - En B2 y B3, `<nombre>` es el mismo de `entorno_<nombre>.txt` (bryan, carlos, kevin o eduardo): cada máquina escribe sus propios archivos y no se mezclan. La corrida de referencia es la de `bryan`.
