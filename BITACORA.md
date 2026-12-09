@@ -2,13 +2,6 @@
 
 Cada integrante registra, el día que trabaje: fecha, quiénes estuvieron, qué se hizo y qué problemas se resolvieron.
 
-| Fecha | Integrantes presentes | Realizado | Problemas y cómo se resolvieron |
-|-------|-----------------------|-----------|----------------------------------|
-|       |                       |           |                                  |
-| 7 de diciembre de 2026 | Kevin García | Contenerización de Inspecciones y ensayo local de B1. | Docker Desktop estaba detenido. Se inició y se verificó el motor 29.4.3. |
-| 7 de diciembre de 2026 | Eduardo Reinoso | Estructura inicial del repositorio, README, docs/INTEGRACION.md, .env.example y reparto de bloques del grupo. | Un POST repetido con el mismo turno devuelve 409 desde la segunda solicitud y falsearía el porcentaje de errores de B3; se decidió medir B2 y B3 sobre el GET por id. |
-| 8 de diciembre de 2026 | Eduardo Reinoso | Datos de entorno de las cuatro máquinas, límites de memoria en INTEGRACION.md, .gitattributes, script de entorno y objetivos e hipótesis de B2 y B3. | El `bash` de PowerShell abre WSL sin distribución instalada; se ejecutó el script en Git Bash. Archivos de Kevin aparecían como modificados solo por los saltos de línea (CRLF contra LF); se agregó `.gitattributes`. |
-
 ## 7 de diciembre de 2026 · Kevin García
 
 Avancé en la contenerización de Inspecciones y en la preparación de B1 con ayuda de Codex. Docker Desktop estaba detenido al empezar, así que primero lo iniciamos y comprobamos que el motor estaba en la versión 29.4.3.
@@ -47,3 +40,11 @@ Generé el proyecto base mediante Spring Initializr con el paquete `com.rtv.insp
 El proyecto generado utilizaba Spring Boot 4.2.0, por lo que corregí el `pom.xml` para utilizar la versión 3.5.16 y adapté las dependencias y plugins. Configuré `application.properties` con las variables de entorno acordadas para PostgreSQL, el puerto del servicio, Actuator y el cliente HTTP de Turnos.
 
 Ejecuté `mvn clean package -DskipTests` y obtuve `BUILD SUCCESS` en 7.046 segundos, generando un JAR ejecutable de 57 MB. Las pruebas quedaron pendientes hasta integrar PostgreSQL. Utilice ChatGPT como asistente para revisar las configuraciones, resolver incompatibilidades y comprender las decisiones técnicas, verificando los cambios mediante la compilación del proyecto en mi máquina.
+
+## 9 de diciembre de 2026 · Eduardo Reinoso
+
+Escribí `experimentos/b2/b2.sh` y `experimentos/b3/b3.sh`. B2 detiene la base de datos y mide la respuesta del API y el tiempo de recuperación; después mata el servicio con `docker kill` y mide el tiempo hasta que vuelve a estar saludable. B3 compara 1 y 3 réplicas con 500 solicitudes y 20 clientes usando `hey`, y guarda muestras de `docker stats`. Ambos guardan sus CSV con el nombre de la máquina en `data/`, para que mi corrida y la de referencia no se pisen.
+
+En INTEGRACION.md agregué la columna `espera_respuesta_s` a los CSV de B2, necesaria para comprobar la espera de unos 30 s de la hipótesis H2.1, el nombre por máquina de los CSV de B2 y B3, y la fila del archivo de `docker stats`.
+
+Aún no se han probado los scripts con el sistema real porque el servicio, el gateway y el stub todavía no corren juntos, pero esa prueba se realizará en cuanto estén levantados. Por ahora validé la lógica y el cálculo del p95, los rps y el porcentaje de errores con Docker, curl y hey simulados. Completé en el README los requisitos y las instrucciones de B2 y B3; B1 queda para Kevin. Claude me sirvió de asistente para revisar la sintaxis y el formato de los scripts.

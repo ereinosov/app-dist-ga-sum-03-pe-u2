@@ -43,7 +43,13 @@ docker-compose.yml, .env.example, BITACORA.md
 
 ## Requisitos
 
-<!-- Versiones exactas: Docker Desktop, Docker Compose v2, Java 21, Maven, Postman, hey, LaTeX (compilador y paquetes). -->
+- Docker con Compose v2 (se usa `docker compose`, no `docker-compose`). Las versiones de cada máquina del grupo están en `data/entorno_<nombre>.txt`.
+- Un bash para los scripts de `experimentos/` y `scripts/`: en Windows, Git Bash (viene con Git for Windows; en PowerShell, `bash` abre WSL y falla); en Linux, el de la distribución. Los scripts usan `curl` y `awk`, que ya vienen con ambos.
+- [hey](https://github.com/rakyll/hey) en el `PATH`, solo para B3.
+- Un JWT completo en la variable `TOKEN`, con los permisos `inspecciones:crear` e `inspecciones:consultar`, firmado con el `JWT_SECRET` del `.env`.
+- Java 21 y Maven solo si se compila el servicio fuera de Docker; la imagen de `src/inspecciones/Dockerfile` ya los incluye. El servicio usa Spring Boot 3.5.16 (ver `pom.xml`) y PostgreSQL 17.
+
+<!-- Falta: cómo se genera el JWT (colección de Postman de Carlos) y los requisitos de LaTeX (compilador y paquetes). -->
 
 ## Cómo levantar el sistema
 
@@ -51,7 +57,35 @@ docker-compose.yml, .env.example, BITACORA.md
 
 ## Cómo repetir los experimentos
 
-<!-- B1, B2 y B3: carpeta, comando, salida esperada. -->
+Todos los comandos se ejecutan desde la raíz del repositorio, en bash, con el sistema ya levantado (`docker compose up -d`). `<nombre>` identifica la máquina (por ejemplo `eduardo`) y debe coincidir con el de `data/entorno_<nombre>.txt`, que se genera antes con:
+
+```
+bash scripts/entorno.sh <nombre>
+```
+
+<!-- B1: pendiente, lo documenta Kevin con su script. -->
+
+**B2, recuperación.** Detiene `db-inspecciones` y mide qué responde el API y cuánto tarda en recuperarse; después mata `inspecciones` con `docker kill` y mide el tiempo hasta que vuelve a estar saludable. Hace 5 repeticiones por fase (`REPS=3` las cambia).
+
+```
+TOKEN=<jwt> bash experimentos/b2/b2.sh <nombre>
+```
+
+Salida: `data/b2_recuperacion_<nombre>.csv`.
+
+**B3, escalado.** Levanta 1 y 3 réplicas de `inspecciones` (`docker compose up -d --scale inspecciones=N`) y lanza 500 solicitudes con 20 clientes contra `GET /api/v1/inspecciones/{inspeccionId}`. Hace 3 repeticiones por configuración y deja el sistema con 1 réplica al terminar. `REPS`, `SOLICITUDES` y `CLIENTES` cambian los valores.
+
+```
+TOKEN=<jwt> bash experimentos/b3/b3.sh <nombre>
+```
+
+Salida: `data/b3_carga_<nombre>.csv` y `data/b3_docker_stats_<nombre>.csv`.
+
+Ambos scripts crean la inspección base con `POST /api/v1/inspecciones` (turno 101 y `Idempotency-Key: b2-b3-inspeccion-base`), así que repetirlos reutiliza la misma inspección. Las columnas de cada CSV están en la sección 9 de `docs/INTEGRACION.md`. Después de una corrida oficial se regeneran los checksums:
+
+```
+cd data && sha256sum *.csv *.txt > SHA256SUMS
+```
 
 ## Cómo compilar el informe
 
