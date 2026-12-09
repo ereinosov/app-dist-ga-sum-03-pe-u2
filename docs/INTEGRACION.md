@@ -90,15 +90,18 @@ Escucha en 8081. El servicio hace `GET /turnos/{turnoId}/estado` con timeout de 
 
 - B2 y B3 se aplican sobre `GET /api/v1/inspecciones/{inspeccionId}` de una inspección creada antes con el turno 101: es una lectura y no cambia el estado entre repeticiones. Un POST repetido con el mismo turno devolvería 409 desde la segunda solicitud, y eso falsearía el porcentaje de errores de B3. Esta decisión y su límite (solo se mide lectura) se escriben en el Protocolo experimental del informe.
 - La carga de B3 usa un token completo vigente (válido por más tiempo que la corrida).
+- Los scripts de B2 y B3 crean la inspección base con `POST /api/v1/inspecciones`, cuerpo `{"turnoId":101}` y `Idempotency-Key: b2-b3-inspeccion-base`. Repetir esa solicitud devuelve la misma inspección (200), por lo que el servicio debe responder así a una clave repetida con el mismo cuerpo. Los scripts leen el `inspeccionId` de la respuesta; si el campo se llama distinto, se avisa a Eduardo.
 
 ## 9. CSV en `data/` (separador coma, encabezado en la primera fila, fecha en ISO 8601)
 
 | Archivo | Columnas |
 |---------|----------|
 | `b1_build.csv` | variante (una_etapa o multi_etapa), repeticion, tamano_bytes, build_sin_cache_s, build_con_cache_s, arranque_saludable_s, fecha_hora |
-| `b2_recuperacion.csv` | repeticion, fase (bd_detenida o servicio_detenido), codigo_http, codigo_error, estado_salud, tiempo_recuperacion_s, fecha_hora |
-| `b3_carga.csv` | replicas, repeticion, solicitudes, clientes, latencia_media_ms, p95_ms, rps, errores_pct, fecha_hora |
+| `b2_recuperacion_<nombre>.csv` | repeticion, fase (bd_detenida o servicio_detenido), codigo_http, codigo_error, estado_salud, tiempo_recuperacion_s, fecha_hora, espera_respuesta_s |
+| `b3_carga_<nombre>.csv` | replicas, repeticion, solicitudes, clientes, latencia_media_ms, p95_ms, rps, errores_pct, fecha_hora |
 | `entorno_<nombre>.txt` | salida del script de `scripts/` con SO, procesador, RAM y versiones de Docker |
 
+- En B2 y B3, `<nombre>` es el mismo de `entorno_<nombre>.txt` (bryan, carlos, kevin o eduardo): cada máquina escribe sus propios archivos y no se mezclan. La corrida de referencia es la de `bryan`.
+- `espera_respuesta_s`: segundos que tarda en responder el GET hecho justo después de provocar la falla. `tiempo_recuperacion_s`: en `bd_detenida`, desde `docker compose start db-inspecciones` hasta el primer 200; en `servicio_detenido`, desde `docker kill` hasta que `inspecciones` está healthy otra vez (con `NA` si no ocurre en el tiempo límite).
 - Los CSV son crudos: no se editan a mano. Después de cada corrida oficial se regenera `data/SHA256SUMS` (lo hace Eduardo).
 - Las tablas y gráficos del informe salen de `analysis/` leyendo estos archivos.
