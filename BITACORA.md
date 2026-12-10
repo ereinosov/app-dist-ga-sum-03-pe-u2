@@ -73,6 +73,10 @@ Con el proyecto base de Bryan en `main`, el filtro pasó a `com.rtv.inspecciones
 
 Probé el Compose del equipo con la persistencia y el stub de Bryan y los límites de memoria de Kevin. PostgreSQL, Inspecciones, el stub y Nginx quedaron saludables. Portainer respondió 200 y PostgreSQL creó la tabla `inspecciones`. Desde el contenedor de Inspecciones consulté los siete turnos definidos en el stub. Por el gateway, las tres rutas respondieron 401 sin token o con token vencido y 403 sin el permiso de la operación. Con los permisos correctos, Spring devolvió 404 mientras estaban pendientes los controladores.
 
+Guardé en `evidencias/carlos/` las capturas de la ejecución de Compose y de la lista de contenedores de Portainer, con usuario, equipo y fecha visibles. Preparé el entorno local de Postman con el turno 102 y comprobé que sigue libre en la base local. También incluí en la tabla de aportes los enlaces a mis tres commits publicados.
+
+Con los controladores de Bryan disponibles, actualicé la colección para firmar los JWT solamente dentro de la carpeta de solicitudes autenticadas. Ejecuté Newman contra el Compose local con el turno 102: completó 9 solicitudes y aprobó 33 aserciones. El reintento conservó el UUID y PostgreSQL registró una sola inspección del turno 102, en estado `EN_EJECUCION`. El turno 101 siguió libre para B2 y B3. Las dos solicitudes sin autenticación también pasaron en una ejecución independiente sin credenciales. Guardé la captura de Newman en `evidencias/carlos/`.
+
 
 ## 10 de diciembre de 2026 · Bryan Lombeida
 

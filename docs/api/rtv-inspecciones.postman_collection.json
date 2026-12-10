@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "GA-SUM-03 · RTV Inspecciones",
-    "description": "Adaptación de FORM-TL-03 (e72f808). Ejecutar en orden contra Docker Compose de práctica. Crear un entorno local con JWT_SECRET y JWT_ISSUER iguales a .env. Usar un turno todavía libre (101, 102 o 103); la prueba exige 201 en la primera creación y 200 en su reintento. Para repetir en la misma base, elegir otro turno libre. El PATCH cambia datos de la base de práctica.",
+    "description": "Adaptación de FORM-TL-03 (e72f808). Ejecutar en orden contra Docker Compose de práctica. Crear un entorno local con JWT_SECRET y JWT_ISSUER iguales a .env. Usar el turno 102 o 103 si está libre. El turno 101 queda reservado para B2 y B3. La prueba exige 201 en la primera creación y 200 en su reintento. Para repetir en la misma base, elegir otro turno libre. El PATCH cambia datos de la base de práctica.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -42,405 +42,597 @@
       "response": []
     },
     {
-      "name": "Registrar el inicio de una inspección",
+      "name": "Solicitudes con token JWT",
       "event": [
         {
           "listen": "prerequest",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.collectionVariables.unset('inspeccionId');",
-              "pm.collectionVariables.unset('autorizacionId');",
-              "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
-            ]
-          }
-        },
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 201 y JSON', () => {",
-              "    pm.response.to.have.status(201);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
+              "(() => {",
+              "    const CryptoJS = require('crypto-js');",
+              "    const secret = pm.environment.get('JWT_SECRET');",
+              "    const issuer = pm.environment.get('JWT_ISSUER');",
               "",
-              "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
-              "    properties: {",
-              "        inspeccionId: { type: 'string', pattern: uuid },",
-              "        turnoId: { type: 'integer', minimum: 1 },",
-              "        autorizacionId: { type: 'string', pattern: uuid },",
-              "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+              "    if (typeof secret !== 'string' || secret.length < 32 || !issuer) {",
+              "        throw new Error('Configura JWT_SECRET y JWT_ISSUER en el entorno local de Postman.');",
               "    }",
-              "};",
-              "pm.test('Respuesta Inspeccion según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "});",
-              "pm.test('Estado INICIADA', () => {",
-              "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
-              "});",
               "",
-              "pm.test('Turno solicitado y datos guardados para las siguientes pruebas', () => {",
-              "    const result = pm.response.json();",
-              "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
-              "    pm.expect(pm.response.code).to.equal(201);",
-              "    pm.collectionVariables.set('inspeccionId', result.inspeccionId);",
-              "    pm.collectionVariables.set('autorizacionId', result.autorizacionId);",
-              "});"
+              "    function base64Url(words) {",
+              "        return CryptoJS.enc.Base64.stringify(words)",
+              "            .replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+              "    }",
+              "",
+              "    function encode(data) {",
+              "        return base64Url(CryptoJS.enc.Utf8.parse(JSON.stringify(data)));",
+              "    }",
+              "",
+              "    function sign(permissions, issuedAt, expiration) {",
+              "        const header = encode({ alg: 'HS256', typ: 'JWT' });",
+              "        const claims = encode({",
+              "            sub: 'postman-pe-u2', iss: issuer, iat: issuedAt, exp: expiration,",
+              "            permisos: permissions",
+              "        });",
+              "        const input = header + '.' + claims;",
+              "        return input + '.' + base64Url(CryptoJS.HmacSHA256(input, secret));",
+              "    }",
+              "",
+              "    const now = Math.floor(Date.now() / 1000);",
+              "    const all = ['inspecciones:crear', 'inspecciones:consultar', 'inspecciones:actualizar'];",
+              "    pm.variables.set('tokenCompleto', sign(all, now, now + 600));",
+              "    pm.variables.set('tokenSinPermisos', sign([], now, now + 600));",
+              "    pm.variables.set('tokenVencido', sign(all, now - 600, now - 300));",
+              "})();"
             ]
           }
         }
       ],
-      "request": {
-        "method": "POST",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+      "item": [
+        {
+          "name": "Registrar el inicio de una inspección",
+          "event": [
             {
-              "key": "token",
-              "value": "{{tokenCompleto}}",
-              "type": "string"
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('inspeccionId');",
+                  "pm.collectionVariables.unset('autorizacionId');",
+                  "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 y JSON', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
+                  "    properties: {",
+                  "        inspeccionId: { type: 'string', pattern: uuid },",
+                  "        turnoId: { type: 'integer', minimum: 1 },",
+                  "        autorizacionId: { type: 'string', pattern: uuid },",
+                  "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Inspeccion según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test('Estado INICIADA', () => {",
+                  "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
+                  "});",
+                  "",
+                  "pm.test('Turno solicitado y datos guardados para las siguientes pruebas', () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
+                  "    pm.expect(pm.response.code).to.equal(201);",
+                  "    pm.collectionVariables.set('inspeccionId', result.inspeccionId);",
+                  "    pm.collectionVariables.set('autorizacionId', result.autorizacionId);",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompleto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turnoId\": {{turnoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          {
-            "key": "Idempotency-Key",
-            "value": "{{idempotencyKey}}"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones"
-          ]
+          "response": []
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"turnoId\": {{turnoId}}\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Reintentar con la misma Idempotency-Key",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200 y JSON', () => {",
-              "    pm.response.to.have.status(200);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
-              "    properties: {",
-              "        inspeccionId: { type: 'string', pattern: uuid },",
-              "        turnoId: { type: 'integer', minimum: 1 },",
-              "        autorizacionId: { type: 'string', pattern: uuid },",
-              "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Inspeccion según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "});",
-              "pm.test('Conserva los identificadores de la creación', () => {",
-              "    const result = pm.response.json();",
-              "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
-              "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
-              "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
-              "});",
-              "pm.test('Estado INICIADA', () => {",
-              "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+          "name": "Reintentar con la misma Idempotency-Key",
+          "event": [
             {
-              "key": "token",
-              "value": "{{tokenCompleto}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y JSON', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
+                  "    properties: {",
+                  "        inspeccionId: { type: 'string', pattern: uuid },",
+                  "        turnoId: { type: 'integer', minimum: 1 },",
+                  "        autorizacionId: { type: 'string', pattern: uuid },",
+                  "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Inspeccion según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test('Conserva los identificadores de la creación', () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
+                  "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
+                  "});",
+                  "pm.test('Estado INICIADA', () => {",
+                  "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompleto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turnoId\": {{turnoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
-          {
-            "key": "Idempotency-Key",
-            "value": "{{idempotencyKey}}"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones"
-          ]
+          "response": []
         },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"turnoId\": {{turnoId}}\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Consultar una inspección por ID",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200 y JSON', () => {",
-              "    pm.response.to.have.status(200);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
-              "    properties: {",
-              "        inspeccionId: { type: 'string', pattern: uuid },",
-              "        turnoId: { type: 'integer', minimum: 1 },",
-              "        autorizacionId: { type: 'string', pattern: uuid },",
-              "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Inspeccion según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "});",
-              "pm.test('Conserva los identificadores de la creación', () => {",
-              "    const result = pm.response.json();",
-              "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
-              "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
-              "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
-              "});",
-              "pm.test('Estado INICIADA', () => {",
-              "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+          "name": "Consultar una inspección por ID",
+          "event": [
             {
-              "key": "token",
-              "value": "{{tokenCompleto}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y JSON', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
+                  "    properties: {",
+                  "        inspeccionId: { type: 'string', pattern: uuid },",
+                  "        turnoId: { type: 'integer', minimum: 1 },",
+                  "        autorizacionId: { type: 'string', pattern: uuid },",
+                  "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Inspeccion según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test('Conserva los identificadores de la creación', () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
+                  "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
+                  "});",
+                  "pm.test('Estado INICIADA', () => {",
+                  "    pm.expect(pm.response.json().estado).to.equal('INICIADA');",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
-          "host": [
-            "{{baseUrl}}"
           ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones",
-            "{{inspeccionId}}"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Cambiar el estado de una inspección",
-      "event": [
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompleto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones",
+                "{{inspeccionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200 y JSON', () => {",
-              "    pm.response.to.have.status(200);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
-              "    properties: {",
-              "        inspeccionId: { type: 'string', pattern: uuid },",
-              "        turnoId: { type: 'integer', minimum: 1 },",
-              "        autorizacionId: { type: 'string', pattern: uuid },",
-              "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Inspeccion según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "});",
-              "pm.test('Conserva los identificadores de la creación', () => {",
-              "    const result = pm.response.json();",
-              "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
-              "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
-              "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
-              "});",
-              "pm.test('Estado EN_EJECUCION', () => {",
-              "    pm.expect(pm.response.json().estado).to.equal('EN_EJECUCION');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "PATCH",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+          "name": "Cambiar el estado de una inspección",
+          "event": [
             {
-              "key": "token",
-              "value": "{{tokenCompleto}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y JSON', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
+                  "    properties: {",
+                  "        inspeccionId: { type: 'string', pattern: uuid },",
+                  "        turnoId: { type: 'integer', minimum: 1 },",
+                  "        autorizacionId: { type: 'string', pattern: uuid },",
+                  "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Inspeccion según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test('Conserva los identificadores de la creación', () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
+                  "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
+                  "});",
+                  "pm.test('Estado EN_EJECUCION', () => {",
+                  "    pm.expect(pm.response.json().estado).to.equal('EN_EJECUCION');",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
-          "host": [
-            "{{baseUrl}}"
           ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones",
-            "{{inspeccionId}}"
-          ]
-        },
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"estado\": \"EN_EJECUCION\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompleto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones",
+                "{{inspeccionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"EN_EJECUCION\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
-          }
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Consultar el estado persistido",
-      "event": [
+          },
+          "response": []
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 200 y JSON', () => {",
-              "    pm.response.to.have.status(200);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
-              "    properties: {",
-              "        inspeccionId: { type: 'string', pattern: uuid },",
-              "        turnoId: { type: 'integer', minimum: 1 },",
-              "        autorizacionId: { type: 'string', pattern: uuid },",
-              "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Inspeccion según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "});",
-              "pm.test('Conserva los identificadores de la creación', () => {",
-              "    const result = pm.response.json();",
-              "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
-              "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
-              "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
-              "});",
-              "pm.test('Estado EN_EJECUCION', () => {",
-              "    pm.expect(pm.response.json().estado).to.equal('EN_EJECUCION');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+          "name": "Consultar el estado persistido",
+          "event": [
             {
-              "key": "token",
-              "value": "{{tokenCompleto}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y JSON', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const uuid = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$';",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['inspeccionId', 'turnoId', 'autorizacionId', 'estado'],",
+                  "    properties: {",
+                  "        inspeccionId: { type: 'string', pattern: uuid },",
+                  "        turnoId: { type: 'integer', minimum: 1 },",
+                  "        autorizacionId: { type: 'string', pattern: uuid },",
+                  "        estado: { enum: ['INICIADA', 'EN_EJECUCION', 'FINALIZADA'] }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Inspeccion según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "pm.test('Conserva los identificadores de la creación', () => {",
+                  "    const result = pm.response.json();",
+                  "    pm.expect(result.inspeccionId).to.equal(pm.collectionVariables.get('inspeccionId'));",
+                  "    pm.expect(result.autorizacionId).to.equal(pm.collectionVariables.get('autorizacionId'));",
+                  "    pm.expect(result.turnoId).to.equal(Number(pm.variables.get('turnoId')));",
+                  "});",
+                  "pm.test('Estado EN_EJECUCION', () => {",
+                  "    pm.expect(pm.response.json().estado).to.equal('EN_EJECUCION');",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
-          "host": [
-            "{{baseUrl}}"
           ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones",
-            "{{inspeccionId}}"
-          ]
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompleto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones",
+                "{{inspeccionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar token vencido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 y JSON', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['codigo', 'mensaje'],",
+                  "    properties: {",
+                  "        codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]*$', maxLength: 64 },",
+                  "        mensaje: { type: 'string', minLength: 1, maxLength: 300 },",
+                  "        idSolicitud: { type: 'string', minLength: 1, maxLength: 128 },",
+                  "        detalles: {",
+                  "            type: 'array',",
+                  "            items: {",
+                  "                type: 'object',",
+                  "                required: ['campo', 'motivo'],",
+                  "                properties: { campo: { type: 'string' }, motivo: { type: 'string' } }",
+                  "            }",
+                  "        }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Error según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "    pm.expect(pm.response.json().codigo).to.equal('CREDENCIAL_INVALIDA');",
+                  "});",
+                  "pm.test('Desafío Bearer', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "});",
+                  "",
+                  "pm.test('El gateway asigna un ID de correlación', () => {",
+                  "    pm.expect(pm.response.json().idSolicitud).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenVencido}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones",
+                "{{inspeccionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar token válido sin permisos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403 y JSON', () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
+                  "});",
+                  "",
+                  "const schema = {",
+                  "    type: 'object',",
+                  "    required: ['codigo', 'mensaje'],",
+                  "    properties: {",
+                  "        codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]*$', maxLength: 64 },",
+                  "        mensaje: { type: 'string', minLength: 1, maxLength: 300 },",
+                  "        idSolicitud: { type: 'string', minLength: 1, maxLength: 128 },",
+                  "        detalles: {",
+                  "            type: 'array',",
+                  "            items: {",
+                  "                type: 'object',",
+                  "                required: ['campo', 'motivo'],",
+                  "                properties: { campo: { type: 'string' }, motivo: { type: 'string' } }",
+                  "            }",
+                  "        }",
+                  "    }",
+                  "};",
+                  "pm.test('Respuesta Error según el contrato', () => {",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "    pm.expect(pm.response.json().codigo).to.equal('PERMISO_INSUFICIENTE');",
+                  "});",
+                  "",
+                  "pm.test('El 403 no incluye un desafío de autenticación', () => {",
+                  "    pm.expect(pm.response.headers.has('WWW-Authenticate')).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenSinPermisos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspecciones",
+                "{{inspeccionId}}"
+              ]
+            }
+          },
+          "response": []
         }
-      },
-      "response": []
+      ]
     },
     {
       "name": "Rechazar consulta sin token",
@@ -512,193 +704,6 @@
         }
       },
       "response": []
-    },
-    {
-      "name": "Rechazar token vencido",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 401 y JSON', () => {",
-              "    pm.response.to.have.status(401);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['codigo', 'mensaje'],",
-              "    properties: {",
-              "        codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]*$', maxLength: 64 },",
-              "        mensaje: { type: 'string', minLength: 1, maxLength: 300 },",
-              "        idSolicitud: { type: 'string', minLength: 1, maxLength: 128 },",
-              "        detalles: {",
-              "            type: 'array',",
-              "            items: {",
-              "                type: 'object',",
-              "                required: ['campo', 'motivo'],",
-              "                properties: { campo: { type: 'string' }, motivo: { type: 'string' } }",
-              "            }",
-              "        }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Error según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "    pm.expect(pm.response.json().codigo).to.equal('CREDENCIAL_INVALIDA');",
-              "});",
-              "pm.test('Desafío Bearer', () => {",
-              "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
-              "});",
-              "",
-              "pm.test('El gateway asigna un ID de correlación', () => {",
-              "    pm.expect(pm.response.json().idSolicitud).to.match(/^[0-9a-f]{32}$/);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{tokenVencido}}",
-              "type": "string"
-            }
-          ]
-        },
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones",
-            "{{inspeccionId}}"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Rechazar token válido sin permisos",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('HTTP 403 y JSON', () => {",
-              "    pm.response.to.have.status(403);",
-              "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/^application\\/json(?:;|$)/i);",
-              "});",
-              "",
-              "const schema = {",
-              "    type: 'object',",
-              "    required: ['codigo', 'mensaje'],",
-              "    properties: {",
-              "        codigo: { type: 'string', pattern: '^[A-Z][A-Z0-9_]*$', maxLength: 64 },",
-              "        mensaje: { type: 'string', minLength: 1, maxLength: 300 },",
-              "        idSolicitud: { type: 'string', minLength: 1, maxLength: 128 },",
-              "        detalles: {",
-              "            type: 'array',",
-              "            items: {",
-              "                type: 'object',",
-              "                required: ['campo', 'motivo'],",
-              "                properties: { campo: { type: 'string' }, motivo: { type: 'string' } }",
-              "            }",
-              "        }",
-              "    }",
-              "};",
-              "pm.test('Respuesta Error según el contrato', () => {",
-              "    pm.response.to.have.jsonSchema(schema);",
-              "    pm.expect(pm.response.json().codigo).to.equal('PERMISO_INSUFICIENTE');",
-              "});",
-              "",
-              "pm.test('El 403 no incluye un desafío de autenticación', () => {",
-              "    pm.expect(pm.response.headers.has('WWW-Authenticate')).to.equal(false);",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{tokenSinPermisos}}",
-              "type": "string"
-            }
-          ]
-        },
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/v1/inspecciones/{{inspeccionId}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "inspecciones",
-            "{{inspeccionId}}"
-          ]
-        }
-      },
-      "response": []
-    }
-  ],
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "if (pm.request.auth.type !== 'noauth') {",
-          "    const CryptoJS = require('crypto-js');",
-          "    const secret = pm.environment.get('JWT_SECRET');",
-          "    const issuer = pm.environment.get('JWT_ISSUER');",
-          "",
-          "    if (typeof secret !== 'string' || secret.length < 32 || !issuer) {",
-          "        throw new Error('Configura JWT_SECRET y JWT_ISSUER en el entorno local de Postman.');",
-          "    }",
-          "",
-          "    function base64Url(words) {",
-          "        return CryptoJS.enc.Base64.stringify(words)",
-          "            .replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
-          "    }",
-          "",
-          "    function encode(data) {",
-          "        return base64Url(CryptoJS.enc.Utf8.parse(JSON.stringify(data)));",
-          "    }",
-          "",
-          "    function sign(permissions, issuedAt, expiration) {",
-          "        const header = encode({ alg: 'HS256', typ: 'JWT' });",
-          "        const claims = encode({",
-          "            sub: 'postman-pe-u2', iss: issuer, iat: issuedAt, exp: expiration,",
-          "            permisos: permissions",
-          "        });",
-          "        const input = header + '.' + claims;",
-          "        return input + '.' + base64Url(CryptoJS.HmacSHA256(input, secret));",
-          "    }",
-          "",
-          "    const now = Math.floor(Date.now() / 1000);",
-          "    const all = ['inspecciones:crear', 'inspecciones:consultar', 'inspecciones:actualizar'];",
-          "    pm.variables.set('tokenCompleto', sign(all, now, now + 600));",
-          "    pm.variables.set('tokenSinPermisos', sign([], now, now + 600));",
-          "    pm.variables.set('tokenVencido', sign(all, now - 600, now - 300));",
-          "}"
-        ]
-      }
     }
   ],
   "variable": [
@@ -708,7 +713,7 @@
     },
     {
       "key": "turnoId",
-      "value": "101"
+      "value": "102"
     },
     {
       "key": "inspeccionId",
