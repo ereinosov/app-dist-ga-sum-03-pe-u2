@@ -1,0 +1,119 @@
+% !TEX root = ../main.tex
+% Sección de Eduardo: protocolo experimental de B2 y B3 (el de B1 está en b1.tex).
+
+\section{Protocolo experimental de B2 y B3}
+\label{sec:protocolo}
+
+\subsection{Sistema bajo prueba}
+
+Los dos experimentos usan el despliegue de \texttt{docker-compose.yml}. El gateway es
+Nginx 1.27.5 y escucha en el puerto 8080. El servicio \texttt{inspecciones} corre sobre
+Spring Boot 3.5.16 y un JRE Temurin 21.0.9. La base de datos es PostgreSQL 17.7 con el
+volumen \texttt{pgdata-inspecciones}, y el stub de Turnos es otro Nginx 1.27.5 en el puerto
+8081.
+
+La memoria de cada contenedor tiene un límite igual en todas las máquinas: 768~MiB por
+réplica de \texttt{inspecciones}, 512~MiB para la base de datos, 128~MiB para el gateway
+y 64~MiB para el stub. Portainer (256~MiB) queda levantado durante las corridas.
+
+\texttt{inspecciones} se declara saludable según su healthcheck, que consulta
+\texttt{/actuator/health} cada 10~s con un máximo de 3~s, 5 reintentos y 40~s de gracia
+inicial. La base de datos se revisa con \texttt{pg\_isready} cada 5~s. Todos los servicios
+usan la política de reinicio \texttt{unless-stopped}.
+
+\subsection{Entornos}
+
+La corrida de referencia se hace en la máquina de Bryan, con Docker Engine instalado
+directamente sobre Linux. La corrida de contraste se hace en la máquina de Eduardo, con
+Docker Desktop, que ejecuta los contenedores dentro de una máquina virtual. Los datos
+de cada una salen de \path{scripts/entorno.sh} (archivos \path{data/entorno_<nombre>.txt}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    & Referencia (Bryan) & Contraste (Eduardo) \\
+    \midrule
+    Sistema operativo & Omarchy 4.6.0 (Linux) & Windows 11 Home 10.0.26300 \\
+    Procesador & AMD Ryzen 7 7730U & AMD Ryzen 5 7520U \\
+    Memoria física & 15~GiB & 13,8~GiB \\
+    Docker & Engine 29.10.1 & Docker Desktop 4.99.0, Engine 29.9.3 \\
+    Recursos para Docker & los de la máquina & 4 CPU y 5,79~GiB (6\,215\,041\,024 bytes) \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Entornos de las corridas de B2 y B3.}
+  \label{tab:entornos}
+\end{table}
+
+% COMPLETAR con data/entorno_bryan.txt: hilos lógicos, versión de Compose y CPU/memoria que ve Docker.
+
+\subsection{Carga de trabajo y token}
+
+Ambos experimentos consultan \texttt{GET} \path{/api/v1/inspecciones/{inspeccionId}} a través
+del gateway. La inspección se crea antes con \texttt{POST} \path{/api/v1/inspecciones}, cuerpo
+\path{{"turnoId":101}} y la cabecera \texttt{Idempotency-Key} con el valor \path{b2-b3-inspeccion-base}.
+Repetir esa solicitud devuelve la misma inspección, por lo que los scripts pueden
+ejecutarse varias veces sin crear otra.
+
+La carga mide solo lecturas. Un \texttt{POST} con la misma clave y el mismo cuerpo
+devuelve la respuesta original sin escribir nada nuevo, y con otra clave el turno ya no
+puede autorizarse otra vez, así que ninguna de las dos formas sirve como carga repetida.
+Los resultados describen entonces el comportamiento del servicio ante lecturas y no ante
+escrituras. Las solicitudes llevan un token JWT con los permisos \texttt{inspecciones:crear}
+e \texttt{inspecciones:consultar}, vigente durante toda la corrida.
+
+\subsection{B2: recuperación}
+
+El script \path{experimentos/b2/b2.sh} hace dos fases de 5 repeticiones cada una. Antes de
+cada repetición espera hasta 120~s a que \texttt{inspecciones} esté saludable.
+
+En la fase de base de datos detenida, el script para \texttt{db-inspecciones} con
+\texttt{docker compose stop} y lanza un \texttt{GET} con un tope de 70~s, del que guarda
+el código HTTP, el campo \texttt{codigo} del error y el tiempo de respuesta. Después
+espera hasta 90~s a que Docker marque \texttt{inspecciones} como \texttt{unhealthy} y anota
+el estado que encuentra. Luego arranca la base con \texttt{docker compose start} y consulta
+una vez por segundo hasta recibir el primer 200, con un límite de 120~s. El tiempo de
+recuperación se cuenta desde ese arranque hasta el 200.
+
+En la fase de servicio detenido, el script mata el contenedor con \texttt{docker kill}. Con
+\texttt{docker stop} no sirve, porque la política \texttt{unless-stopped} no reinicia un
+contenedor parado a mano. El \texttt{GET} de esta fase tiene un tope de 10~s. Después se
+consulta una vez por segundo hasta que \texttt{StartedAt} cambia y el estado es
+\texttt{healthy}, con un límite de 180~s. El tiempo de recuperación se cuenta desde el
+\texttt{kill}.
+
+La consulta por segundo da una resolución de cerca de 1~s en los tiempos de recuperación.
+En la segunda fase hay además hasta 10~s de incertidumbre, porque el estado saludable solo
+se actualiza al ritmo del healthcheck.
+
+\subsection{B3: escalado}
+
+El script \path{experimentos/b3/b3.sh} compara 1 y 3 réplicas de \texttt{inspecciones}, levantadas
+con \texttt{docker compose up -d --scale inspecciones=N}. En cada repetición mide primero
+con 1 réplica y luego con 3, siempre en ese orden, por lo que un calentamiento o un
+enfriamiento de la máquina a lo largo de la corrida podría afectar más a una de las dos
+configuraciones. Tras escalar espera a que todas las réplicas estén saludables y 10~s más, porque
+Nginx vuelve a resolver el nombre del servicio cada 5~s. Se hacen 3 repeticiones por
+configuración.
+
+Cada medición usa \texttt{hey} con 500 solicitudes y 20 clientes concurrentes, después de
+100 solicitudes de calentamiento que no se registran. El generador de carga corre en la
+misma máquina que el sistema, así que compite con él por CPU.
+
+De cada medición se calculan cuatro valores. La latencia media se expresa en milisegundos
+y cubre todas las respuestas registradas. El p95 es el tiempo que ocupa la posición
+$\lceil 0{,}95\,n\rceil$ al ordenar los tiempos de menor a mayor. Las solicitudes por
+segundo (rps) resultan de dividir las respuestas entre el tiempo hasta que termina la
+última. El porcentaje de errores cuenta las solicitudes, de las 500, que no terminaron en
+200, incluidas las que \texttt{hey} no llegó a registrar.
+
+Durante la carga se toman muestras de \texttt{docker stats} (CPU y memoria de cada
+contenedor) en \path{data/b3_docker_stats_<nombre>.csv}.
+
+\subsection{Archivos de datos}
+
+Cada máquina escribe sus propios archivos en \path{data/}: \path{b2_recuperacion_<nombre>.csv},
+\path{b3_carga_<nombre>.csv} y \path{b3_docker_stats_<nombre>.csv}. Los CSV no se editan
+a mano y sus sumas de verificación están en \path{data/SHA256SUMS}. Las tablas y gráficos
+de la sección de resultados los genera \path{analysis/analizar.py} a partir de esos archivos.
