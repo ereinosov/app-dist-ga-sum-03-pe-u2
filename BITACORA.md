@@ -85,3 +85,17 @@ Durante la implementación, corregí una declaración duplicada de variables y a
 Ejecuté `mvn clean compile` y obtuve `BUILD SUCCESS` en 3.322 segundos, compilando 13 archivos Java. Reconstruí la imagen Docker en 11.3 segundos y verifiqué el arranque de Spring Boot en 5.329 segundos, la conexión con PostgreSQL y el estado saludable de los tres contenedores. Las pruebas funcionales quedaron pendientes hasta implementar los controladores REST.
 
 Utilicé ChatGPT como un asistente de apoyo para comprender la comunicación HTTP, el manejo de excepciones, las transacciones y los mecanismos de concurrencia, verificando la compilación y el arranque del microservicio mediante Maven y Docker Compose en mi máquina.
+
+## 10 de diciembre de 2026 · Bryan Lombeida
+
+Implementé `InspeccionController` con las operaciones POST, GET y PATCH, respetando las rutas y los códigos HTTP del contrato OpenAPI. Incorporé las validaciones de solicitudes, UUID y claves de idempotencia, además de `ErrorResponse` y `GlobalExceptionHandler` para gestionar los errores y la trazabilidad mediante `X-Request-Id`.
+
+Ejecuté la compilación del proyecto y obtuve `BUILD SUCCESS` en 6.054 segundos, compilando 18 archivos Java. Desplegué el sistema completo mediante Docker Compose, integrando el Gateway y la seguridad JWT desarrollados por Carlos. Configuré Portainer y registré las evidencias del despliegue.
+
+Durante las pruebas identifiqué un error en el script de pre-solicitud de Postman relacionado con el acceso a `pm.request.auth.type`. Resolví el problema en una copia local de la colección, conservando las pruebas originales y sin modificar el archivo versionado.
+
+Ejecuté nueve solicitudes en Postman con 33 aserciones aprobadas y 37 comprobaciones HTTP complementarias, obteniendo un total de 46 pruebas aprobadas y ninguna fallida. Verifiqué las operaciones REST, la idempotencia, las reglas de negocio, las validaciones, las transiciones de estado y las respuestas de seguridad JWT. Registré nueve capturas adicionales como evidencia.
+
+Comprobé en PostgreSQL la persistencia de las inspecciones, la ausencia de duplicados y que las solicitudes rechazadas no generaron registros. El turno 102 quedó en estado FINALIZADA, el 103 en INICIADA y el 101 quedó disponible para los experimentos B2 y B3.
+
+Utilicé ChatGPT como un asistente de apoyo para comprender e implementar la capa REST y el manejo de excepciones, revisar las pruebas funcionales.
