@@ -72,3 +72,16 @@ Con el proyecto base de Bryan en `main`, el filtro pasó a `com.rtv.inspecciones
 ## 10 de diciembre de 2026 · Carlos Manotoa
 
 Probé el Compose del equipo con la persistencia y el stub de Bryan y los límites de memoria de Kevin. PostgreSQL, Inspecciones, el stub y Nginx quedaron saludables. Portainer respondió 200 y PostgreSQL creó la tabla `inspecciones`. Desde el contenedor de Inspecciones consulté los siete turnos definidos en el stub. Por el gateway, las tres rutas respondieron 401 sin token o con token vencido y 403 sin el permiso de la operación. Con los permisos correctos, Spring devolvió 404 mientras estaban pendientes los controladores.
+
+
+## 10 de diciembre de 2026 · Bryan Lombeida
+
+Configuré el cliente HTTP mediante `RestClient` y `@ConfigurationProperties`, utilizando los tiempos de espera de conexión de 1000 ms y de lectura de 2000 ms establecidos en `INTEGRACION.md`. Implementé `TurnosClient` y una excepción personalizada para gestionar respuestas inválidas, servicios no disponibles y tiempos de espera agotados.
+
+Implementé la lógica de negocio en `InspeccionService` para crear, consultar y actualizar inspecciones, incorporando las validaciones de Turnos y Pagos, el control de idempotencia y las transiciones de estado. Utilicé las restricciones de unicidad de PostgreSQL y el bloqueo pesimista con transacciones para controlar operaciones concurrentes entre réplicas.
+
+Durante la implementación, corregí una declaración duplicada de variables y ajusté la comprobación de idempotencia para contemplar posibles creaciones concurrentes.
+
+Ejecuté `mvn clean compile` y obtuve `BUILD SUCCESS` en 3.322 segundos, compilando 13 archivos Java. Reconstruí la imagen Docker en 11.3 segundos y verifiqué el arranque de Spring Boot en 5.329 segundos, la conexión con PostgreSQL y el estado saludable de los tres contenedores. Las pruebas funcionales quedaron pendientes hasta implementar los controladores REST.
+
+Utilicé ChatGPT como un asistente de apoyo para comprender la comunicación HTTP, el manejo de excepciones, las transacciones y los mecanismos de concurrencia, verificando la compilación y el arranque del microservicio mediante Maven y Docker Compose en mi máquina.

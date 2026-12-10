@@ -43,4 +43,8 @@ public class Inspeccion {
     @NonNull
     @Column(name = "idempotency_key", nullable = false, unique = true, length = 128, updatable = false)
     private String idempotencyKey;
+
+    public void cambiarEstado(EstadoInspeccion nuevoEstado) {
+        this.estado = nuevoEstado;
+    }
 }
