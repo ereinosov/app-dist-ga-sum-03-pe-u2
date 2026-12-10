@@ -1,5 +1,6 @@
 services:
   db-inspecciones:
+    mem_limit: 512m
     image: postgres:17.7-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Configura POSTGRES_DB en .env}
@@ -17,6 +18,7 @@ services:
     restart: unless-stopped
 
   turnos-stub:
+    mem_limit: 64m
     image: nginx:1.27.5-alpine
     volumes:
       - ./nginx/stub-turnos.conf:/etc/nginx/conf.d/default.conf:ro
@@ -30,6 +32,7 @@ services:
     restart: unless-stopped
 
   inspecciones:
+    mem_limit: 768m
     build:
       context: ./src/inspecciones
     environment:
@@ -53,6 +56,7 @@ services:
     restart: unless-stopped
 
   gateway:
+    mem_limit: 128m
     image: nginx:1.27.5-alpine
     ports:
       - "${GATEWAY_PORT:?Configura GATEWAY_PORT en .env}:8080"
@@ -70,6 +74,7 @@ services:
     restart: unless-stopped
 
   portainer:
+    mem_limit: 256m
     image: portainer/portainer-ce:2.33.5
     ports:
       - "127.0.0.1:${PORTAINER_PORT:?Configura PORTAINER_PORT en .env}:9000"
