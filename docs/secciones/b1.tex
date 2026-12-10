@@ -1,0 +1,16 @@
+\section{B1. Efecto de la construcción multietapa}
+
+El objetivo es comparar el tamaño local de ambas imágenes, los tiempos
+de construcción sin caché y tras un cambio de código, y el tiempo
+hasta el estado saludable. Se propone la hipótesis de que la mediana
+del tamaño multietapa sea al menos un 40\,\% menor que la mediana de
+una etapa.
+
+Se ejecutan tres repeticiones de cada variante por equipo. Antes de
+medir se descargan las imágenes de base y se preparan PostgreSQL y el
+stub. El cambio es un comentario en el mismo archivo Java en ambas
+variantes y se hace en un directorio temporal. Cada comentario es
+distinto para que el empaquetado del código modificado se ejecute en
+cada medición con caché. El tiempo de arranque se calcula desde
+\texttt{StartedAt} hasta el fin de la comprobación que informa el estado
+saludable.
