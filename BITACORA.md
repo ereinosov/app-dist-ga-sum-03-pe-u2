@@ -60,3 +60,15 @@ Verifiqué la conexión con PostgreSQL, la estructura y las restricciones de la 
 Implementé los tres DTO correspondientes a las operaciones REST y obtuve `BUILD SUCCESS` en 2.988 segundos. También desarrollé el stub de Turnos y Pagos mediante Nginx 1.27.5, verificando la comunicación entre contenedores y los códigos HTTP de los ocho casos de prueba.
 
 Utilicé ChatGPT como un asistente de apoyo para comprender las anotaciones de JPA y Lombok, revisar la implementación y resolver errores, verificando los cambios mediante ejecuciones reales de Maven, Docker Compose y PostgreSQL en mi máquina.
+
+## 9 de diciembre de 2026 · Carlos Manotoa
+
+Bloque D: filtro JWT, gateway, contrato OpenAPI, colección de Postman, análisis de CSV e integración del informe.
+
+En el primer ensayo, el servicio del equipo todavía no tenía `pom.xml` ni stub en `main`. Se verificaron por separado el filtro y Nginx con Spring Boot y Docker. Newman aprobó 33 comprobaciones en ese entorno de prueba.
+
+Con el proyecto base de Bryan en `main`, el filtro pasó a `com.rtv.inspecciones.seguridad`. `mvn clean verify` pasó con PostgreSQL 17.7 y la imagen multietapa quedó saludable. En una red Docker de prueba, Nginx recibió los 401 y 403 del filtro para POST, GET y PATCH. Las solicitudes autorizadas llegaron a Spring, que devolvió 404 porque faltaban los controladores. El analizador se ajustó a los CSV por máquina y se verificó con datos sintéticos fuera del repositorio.
+
+## 10 de diciembre de 2026 · Carlos Manotoa
+
+Probé el Compose del equipo con la persistencia y el stub de Bryan y los límites de memoria de Kevin. PostgreSQL, Inspecciones, el stub y Nginx quedaron saludables. Portainer respondió 200 y PostgreSQL creó la tabla `inspecciones`. Desde el contenedor de Inspecciones consulté los siete turnos definidos en el stub. Por el gateway, las tres rutas respondieron 401 sin token o con token vencido y 403 sin el permiso de la operación. Con los permisos correctos, Spring devolvió 404 mientras estaban pendientes los controladores.

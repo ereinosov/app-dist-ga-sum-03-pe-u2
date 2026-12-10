@@ -1,0 +1,74 @@
+% !TEX root = ../main.tex
+\section{Seguridad y entrada al servicio}
+
+\subsection{Qué se comprueba en Inspecciones}
+
+El cliente envía el token en la cabecera \texttt{Authorization: Bearer}.
+Nginx conserva esa cabecera y reenvía la solicitud a Inspecciones por la red
+\texttt{servicios}. Cada réplica vuelve a comprobar la credencial antes de
+ejecutar el controlador. La revisión de de Almeida y Canedo sitúa JWT y el
+API Gateway entre los mecanismos que aparecen en arquitecturas de microservicios.
+Venčkauskas et al. estudian cómo distribuir las decisiones de acceso entre
+servicios. En este despliegue, el gateway dirige el tráfico e Inspecciones
+decide si el token permite ejecutar la operación solicitada
+\cite{almeida2022,venckauskas2023}.
+
+El filtro calcula un HMAC-SHA-256 sobre los dos primeros segmentos del JWT
+y compara el resultado con la firma recibida. Lee \verb|JWT_SECRET| y
+\verb|JWT_ISSUER| desde el entorno del contenedor. Comprueba el algoritmo
+\texttt{HS256}, el emisor, el sujeto y que el instante actual esté entre
+\texttt{iat} y \texttt{exp}, con el límite de expiración excluido.
+Si el token incluye \texttt{nbf}, el filtro también comprueba que ya pueda
+utilizarse. Cada réplica aplica las mismas reglas con la misma clave, por lo
+que la comprobación de permisos funciona aunque el gateway envíe solicitudes
+sucesivas a contenedores distintos.
+
+\begin{table}[H]
+  \centering
+  \caption{Permiso exigido por cada operación desplegada.}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Método & Recurso & Permiso en el JWT \\
+    \midrule
+    POST  & Colección & \texttt{inspecciones:crear} \\
+    GET   & Inspección por UUID & \texttt{inspecciones:consultar} \\
+    PATCH & Inspección por UUID & \texttt{inspecciones:actualizar} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+El contrato del taller fija el esquema \texttt{Error} y la cabecera
+\verb|WWW-Authenticate| del 401. Si falta la credencial o falla la validación,
+el filtro responde 401 con \verb|CREDENCIAL_INVALIDA| y el desafío
+\texttt{Bearer}. Si el JWT es válido pero el arreglo \texttt{permisos}
+carece del permiso de la tabla, responde 403 con
+\verb|PERMISO_INSUFICIENTE|. Ambos cuerpos incluyen el código, un mensaje
+y el identificador de solicitud que permite seguir el rechazo
+\cite{formtl03}.
+
+\subsection{Enrutamiento y correlación}
+
+Nginx escucha en el puerto 8080. El destino de proxy se declara en una variable
+y el resolutor \texttt{127.0.0.11} de Docker mantiene sus respuestas durante
+5~s. Así, al pasar de una a tres réplicas, Nginx vuelve a consultar el nombre
+\texttt{inspecciones} sin recargar el archivo de configuración. El gateway
+conserva \verb|X-Request-Id| cuando lo suministra el cliente y usa
+\verb|$request_id| cuando la cabecera falta. El servicio toma ese valor
+para \texttt{idSolicitud} si cumple el límite del contrato.
+
+\path{/gateway-health} comprueba que Nginx responde. El contenedor de
+Inspecciones comprueba por separado \path{/actuator/health} en su puerto
+interno 8082. Ambas comprobaciones son públicas dentro de su ámbito.
+Para B3, el gateway carece de límites de tasa o de conexiones, de modo que
+los rechazos de esas directivas queden fuera de la prueba de carga.
+
+\subsection{Secuencia de verificación}
+
+La colección usa un turno habilitado y conserva tanto su UUID como la clave
+de idempotencia. La primera creación espera 201 y el reintento espera 200
+con los mismos identificadores. Después, un GET lee el estado inicial, el
+PATCH lo lleva a \verb|EN_EJECUCION| y un segundo GET comprueba que el cambio
+persiste. Los casos de autenticación usan una consulta por UUID. La colección
+comprueba el 401 cuando falta el token o se usa uno vencido, y el 403 cuando
+el token vigente carece del permiso de consulta. Las credenciales de prueba
+se firman en Postman con el secreto del entorno local.

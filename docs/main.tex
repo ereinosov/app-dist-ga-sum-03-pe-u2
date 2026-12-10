@@ -1,0 +1,111 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=26mm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx}
+\usepackage{graphicx,float,needspace}
+\usepackage{pgfplots}
+\usetikzlibrary{babel}
+\pgfplotsset{compat=1.18}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{referencias.bib}
+\DefineBibliographyStrings{spanish}{artno={artículo}}
+\graphicspath{{figuras/}}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
+\hypersetup{
+  pdftitle={GA-SUM-03 / PE-U2: Contenerización y despliegue de microservicios},
+  pdfauthor={Grupo GLMR}
+}
+
+\newcommand{\incluirseccion}[1]{\InputIfFileExists{secciones/#1.tex}{}{}}
+\newcommand{\resultado}[1]{%
+  \InputIfFileExists{../analysis/resultados/#1.tex}{}{%
+    \par Resultados de \MakeUppercase{#1} pendientes de incorporar.\par}}
+\newcommand{\urlcommit}[1]{%
+  \url{https://github.com/ereinosov/app-dist-ga-sum-03-pe-u2/commit/#1}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  {\Large Universidad Técnica Estatal de Quevedo\par}
+  {\large Ingeniería de Software\par}
+  Aplicaciones Distribuidas (ISR-701)\par
+  Séptimo nivel, paralelo A · SPA 2026--2027\par
+
+  \vfill
+
+  {\large GA-SUM-03 / PE-U2\par}
+  \vspace{.6cm}
+  {\LARGE\bfseries Contenerización y despliegue de microservicios\par}
+  \vspace{.3cm}
+  {\large MS-02 Inspecciones · Revisión Técnica Vehicular\par}
+
+  \vfill
+
+  {\large Grupo GLMR\par}
+  \vspace{.5cm}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    Integrante & Rol \\
+    \midrule
+    Bryan Humberto Lombeida Escaleras & Desarrollo del microservicio y mediciones de referencia \\
+    Kevin Leonel García Bazurto & Contenerización y arquitectura desplegada \\
+    Eduardo David Reinoso Vélez & Experimentos de recuperación y escalado, y documentación \\
+    Carlos Alexander Manotoa Álava & Seguridad, gateway, pruebas y análisis \\
+    \bottomrule
+  \end{tabularx}
+
+  \vfill
+
+  \url{https://github.com/ereinosov/app-dist-ga-sum-03-pe-u2}\par
+  9 de diciembre de 2026\par
+  \IfFileExists{secciones/conclusiones.tex}{}{\small Borrador de integración\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\incluirseccion{b1}
+\input{secciones/b2-b3}
+\incluirseccion{arquitectura}
+\incluirseccion{implementacion}
+\input{secciones/seguridad}
+\incluirseccion{protocolo}
+
+\Needspace{6\baselineskip}
+\section{Resultados experimentales}
+\resultado{b1}
+\resultado{b2}
+\resultado{b3}
+
+\incluirseccion{discusion}
+\incluirseccion{conceptos}
+\incluirseccion{conclusiones}
+
+\section{Aportes individuales}
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+    \toprule
+    Integrante & Aporte y enlaces a commits \\
+    \midrule
+    Carlos Manotoa &
+      Filtro JWT, configuración de Nginx, contrato OpenAPI, colección de Postman,
+      script de análisis e integración del informe. Enlaces pendientes de incorporar. \\
+    % Insertar aquí las filas del equipo. Usar \urlcommit{<hash>} para cada enlace.
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Declaración de uso de inteligencia artificial}
+Declaraciones individuales pendientes de incorporar.
+% Cada integrante agrega su declaración personal: herramienta, versión, uso y verificación.
+
+\printbibliography[title={Referencias}]
+\end{document}
