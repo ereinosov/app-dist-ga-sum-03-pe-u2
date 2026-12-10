@@ -48,3 +48,15 @@ Escribí `experimentos/b2/b2.sh` y `experimentos/b3/b3.sh`. B2 detiene la base d
 En INTEGRACION.md agregué la columna `espera_respuesta_s` a los CSV de B2, necesaria para comprobar la espera de unos 30 s de la hipótesis H2.1, el nombre por máquina de los CSV de B2 y B3, y la fila del archivo de `docker stats`.
 
 Aún no se han probado los scripts con el sistema real porque el servicio, el gateway y el stub todavía no corren juntos, pero esa prueba se realizará en cuanto estén levantados. Por ahora validé la lógica y el cálculo del p95, los rps y el porcentaje de errores con Docker, curl y hey simulados. Completé en el README los requisitos y las instrucciones de B2 y B3; B1 queda para Kevin. Claude me sirvió de asistente para revisar la sintaxis y el formato de los scripts.
+
+## 9 de diciembre de 2026 · Bryan Lombeida
+
+Implementé la entidad `Inspeccion`, el enumerado `EstadoInspeccion`, el repositorio JPA y el archivo `schema.sql`, estableciendo las restricciones de integridad, el estado inicial y el almacenamiento de la clave de idempotencia.
+
+Configuré las variables de entorno locales y desplegué PostgreSQL 17.7 y el microservicio de Inspecciones mediante Docker Compose. Durante la implementación, corregí una importación incorrecta de `@NonNull` de Lombok y un error de sintaxis SQL que provocaba el reinicio continuo del contenedor.
+
+Verifiqué la conexión con PostgreSQL, la estructura y las restricciones de la tabla `inspecciones`, el estado saludable de ambos contenedores y la respuesta `UP` de Actuator. Registré una captura como evidencia del despliegue parcial.
+
+Implementé los tres DTO correspondientes a las operaciones REST y obtuve `BUILD SUCCESS` en 2.988 segundos. También desarrollé el stub de Turnos y Pagos mediante Nginx 1.27.5, verificando la comunicación entre contenedores y los códigos HTTP de los ocho casos de prueba.
+
+Utilicé ChatGPT como un asistente de apoyo para comprender las anotaciones de JPA y Lombok, revisar la implementación y resolver errores, verificando los cambios mediante ejecuciones reales de Maven, Docker Compose y PostgreSQL en mi máquina.
