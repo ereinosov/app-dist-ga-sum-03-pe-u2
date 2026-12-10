@@ -1,0 +1,465 @@
+# Alcance de PE-U2. Operaciones y esquemas de FORM-TL-03 (e72f808).
+openapi: 3.0.3
+info:
+  title: API REST del Sistema de Revisión Técnica Vehicular (RTV)
+  version: 1.0.0
+  description: |
+    Contrato del microservicio principal MS-02 Inspecciones del Proyecto Fin de
+    Curso. Controla el inicio y el estado de la inspección técnica vehicular a
+    partir de la autorización emitida por Turnos y Pagos.
+
+    Reglas del contrato:
+    - Las rutas se versionan en el prefijo /api/v1.
+    - Los recursos se nombran en plural y el verbo HTTP expresa la operación.
+    - La práctica despliega la creación, la consulta por identificador y la
+      actualización del estado.
+    - Los errores usan un único esquema compartido, Error, en todos los
+      endpoints.
+    - Las rutas protegidas exigen un token Bearer JWT.
+externalDocs:
+  description: Contrato original del taller FORM-TL-03
+  url: https://github.com/CarlosManotoa007/FORM-TL-03-Taller/blob/e72f80817517a58f6e7a6f6163eba5449c6530e5/docs/api/openapi.yaml
+servers:
+  - url: http://127.0.0.1:8080
+    description: Gateway local de desarrollo. El cliente no llama a los servicios directamente.
+tags:
+  - name: Inspecciones
+    description: Registro y control del inicio de las inspecciones vehiculares.
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/inspecciones:
+    post:
+      operationId: crearInspeccion
+      tags:
+        - Inspecciones
+      summary: Registrar el inicio de una inspección
+      description: |
+        Registra una inspección cuando Turnos y Pagos confirma que el turno existe,
+        está habilitado y tiene el pago confirmado. Admite una inspección por turno.
+        Si se repite la operación con el mismo turno y la misma clave tras completarse,
+        devuelve la inspección existente. Si la autorización ya se guardó pero la
+        inspección aún no se registró, la misma clave permite completar el registro.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Clave de la operación. Se conserva junto con el mismo turno en los reintentos.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: '^[A-Za-z0-9._-]+$'
+          example: 6d243573-882e-4f8e-b858-a801391e5d91
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreacionInspeccion'
+      responses:
+        '200':
+          description: La operación ya se completó. Se recupera la inspección con los mismos identificadores.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspeccion'
+        '201':
+          description: El inicio se registró y la inspección quedó vinculada a la autorización.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspeccion'
+        '400':
+          description: El JSON, el identificador de turno o la clave de idempotencia son inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: El token Bearer está ausente o no es válido.
+          headers:
+            WWW-Authenticate:
+              description: Esquema de autenticación requerido.
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: El usuario autenticado no tiene permiso para iniciar inspecciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: El turno indicado no existe (TURNO_INEXISTENTE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            El estado del turno o el uso de la clave impiden iniciar la inspección.
+            Códigos de E1: PAGO_NO_CONFIRMADO, TURNO_NO_HABILITADO,
+            TURNO_YA_AUTORIZADO y CLAVE_REUTILIZADA.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Ocurrió un error interno inesperado al procesar la solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: La respuesta de Turnos y Pagos es inválida (RESPUESTA_TURNOS_INVALIDA).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Turnos y Pagos, Identidad y Acceso o la persistencia local no están disponibles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Se agotó el tiempo de espera al comunicarse con Turnos y Pagos (TURNOS_TIEMPO_AGOTADO).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/inspecciones/{inspeccionId}:
+    patch:
+      operationId: actualizarInspeccion
+      tags:
+        - Inspecciones
+      summary: Cambiar el estado de una inspección
+      description: |
+        Modifica solo el estado de la inspección indicada. Las transiciones
+        permitidas son INICIADA a EN_EJECUCION y EN_EJECUCION a FINALIZADA.
+        Cualquier otro cambio, incluida la repetición del estado actual, se
+        rechaza con 409 y la inspección no se modifica.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: inspeccionId
+          in: path
+          required: true
+          description: Identificador de la inspección, asignado por el servicio de Inspecciones.
+          schema:
+            type: string
+            format: uuid
+          example: b4fd4b48-f219-4f14-b44a-7cc8e1956789
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizacionInspeccion'
+            examples:
+              iniciarEjecucion:
+                summary: Pasar la inspección a ejecución
+                value:
+                  estado: EN_EJECUCION
+              finalizar:
+                summary: Finalizar la inspección
+                value:
+                  estado: FINALIZADA
+      responses:
+        '200':
+          description: El estado se actualizó. Devuelve la inspección con su estado vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspeccion'
+              example:
+                inspeccionId: b4fd4b48-f219-4f14-b44a-7cc8e1956789
+                turnoId: 123
+                autorizacionId: d747ef3b-ef2d-4c55-8b87-f4a91ac01234
+                estado: EN_EJECUCION
+        '400':
+          description: El identificador no es un UUID, el JSON es inválido o el estado no pertenece al conjunto permitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: SOLICITUD_INVALIDA
+                mensaje: La solicitud no cumple el formato esperado.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+                detalles:
+                  - campo: estado
+                    motivo: Debe ser EN_EJECUCION o FINALIZADA.
+        '401':
+          description: El token Bearer está ausente, vencido o no es válido.
+          headers:
+            WWW-Authenticate:
+              description: Esquema de autenticación requerido.
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: CREDENCIAL_INVALIDA
+                mensaje: El token está ausente o no es válido.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '403':
+          description: El usuario autenticado no tiene permiso para modificar inspecciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: PERMISO_INSUFICIENTE
+                mensaje: El usuario no tiene permiso para cambiar el estado de una inspección.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '404':
+          description: No existe una inspección con ese identificador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: INSPECCION_INEXISTENTE
+                mensaje: No existe una inspección con el identificador indicado.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '409':
+          description: La inspección no admite el cambio desde su estado actual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: TRANSICION_INVALIDA
+                mensaje: La inspección en estado INICIADA no puede pasar a FINALIZADA.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '500':
+          description: Ocurrió un error interno inesperado al procesar la solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: ERROR_INTERNO
+                mensaje: No se pudo procesar la solicitud. Intente de nuevo más tarde.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+    get:
+      operationId: consultarInspeccion
+      tags:
+        - Inspecciones
+      summary: Consultar una inspección por ID
+      description: Recupera la representación de una inspección por su UUID. No requiere cuerpo.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: inspeccionId
+          in: path
+          required: true
+          description: Identificador de la inspección, asignado por el servicio de Inspecciones.
+          schema:
+            type: string
+            format: uuid
+          example: b4fd4b48-f219-4f14-b44a-7cc8e1956789
+      responses:
+        '200':
+          description: Devuelve la inspección identificada y su estado vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspeccion'
+              example:
+                inspeccionId: b4fd4b48-f219-4f14-b44a-7cc8e1956789
+                turnoId: 123
+                autorizacionId: d747ef3b-ef2d-4c55-8b87-f4a91ac01234
+                estado: INICIADA
+        '400':
+          description: El identificador no tiene formato UUID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: SOLICITUD_INVALIDA
+                mensaje: La solicitud no cumple el formato esperado.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+                detalles:
+                  - campo: inspeccionId
+                    motivo: Debe tener formato UUID.
+        '401':
+          description: El token Bearer está ausente, vencido o no es válido.
+          headers:
+            WWW-Authenticate:
+              description: Esquema de autenticación requerido.
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: CREDENCIAL_INVALIDA
+                mensaje: El token está ausente o no es válido.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '403':
+          description: El usuario no tiene permiso para consultar inspecciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: PERMISO_INSUFICIENTE
+                mensaje: El usuario no tiene permiso para consultar inspecciones.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '404':
+          description: No existe una inspección con ese identificador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: INSPECCION_INEXISTENTE
+                mensaje: No existe una inspección con el identificador indicado.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        '500':
+          description: Ocurrió un error interno inesperado al procesar la solicitud.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: ERROR_INTERNO
+                mensaje: No se pudo procesar la solicitud. Intente de nuevo más tarde.
+                idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Token JWT (JSON Web Token) de la sesión del usuario, enviado en la cabecera
+        Authorization con el formato "Bearer <token>". Lo emite el servicio de
+        Identidad y Acceso (MS-03). Si falta o no es válido, la API responde 401
+        con la cabecera WWW-Authenticate; si el usuario no tiene el permiso de la
+        operación, responde 403.
+  schemas:
+    Error:
+      type: object
+      description: >-
+        Formato único de error de la API. Todos los endpoints lo devuelven en las
+        respuestas 4xx y 5xx. No incluye consultas SQL, credenciales ni detalles
+        internos del servicio.
+      required:
+        - codigo
+        - mensaje
+      properties:
+        codigo:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]*$'
+          maxLength: 64
+          description: >-
+            Identificador estable del error, legible por máquina. Conserva los
+            códigos del contrato E1 (por ejemplo TURNO_INEXISTENTE).
+        mensaje:
+          type: string
+          maxLength: 300
+          description: Explicación breve para la persona que consume la API.
+        idSolicitud:
+          type: string
+          maxLength: 128
+          description: >-
+            Identificador de correlación de la solicitud (cabecera X-Request-Id de
+            E1). Permite relacionar el error con los registros del servicio.
+        detalles:
+          type: array
+          description: Campos que incumplen una validación. Solo se envía en respuestas 400.
+          items:
+            type: object
+            required:
+              - campo
+              - motivo
+            properties:
+              campo:
+                type: string
+                description: Nombre del campo o parámetro con el problema.
+              motivo:
+                type: string
+                description: Regla que no se cumplió.
+      example:
+        codigo: SOLICITUD_INVALIDA
+        mensaje: La solicitud no cumple el formato esperado.
+        idSolicitud: 7c1d2a9e-3b54-4f0a-9a63-5d2f8e1b0c47
+        detalles:
+          - campo: turnoId
+            motivo: Debe ser un entero positivo.
+
+    CreacionInspeccion:
+      type: object
+      required:
+        - turnoId
+      properties:
+        turnoId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Identificador del turno que solicita iniciar la inspección.
+      example:
+        turnoId: 123
+
+    ActualizacionInspeccion:
+      type: object
+      required:
+        - estado
+      additionalProperties: false
+      properties:
+        estado:
+          type: string
+          enum:
+            - EN_EJECUCION
+            - FINALIZADA
+          description: >-
+            Estado al que pasa la inspección. INICIADA no es un destino válido:
+            es el estado con el que nace el registro.
+      example:
+        estado: EN_EJECUCION
+
+    Inspeccion:
+      type: object
+      required:
+        - inspeccionId
+        - turnoId
+        - autorizacionId
+        - estado
+      properties:
+        inspeccionId:
+          type: string
+          format: uuid
+          description: Identificador asignado por el servicio de Inspecciones.
+        turnoId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Identificador del turno asociado a la inspección.
+        autorizacionId:
+          type: string
+          format: uuid
+          description: Identificador de la autorización emitida por Turnos y Pagos.
+        estado:
+          type: string
+          description: Estado de la inspección. Al registrar un inicio nuevo es INICIADA.
+      example:
+        inspeccionId: b4fd4b48-f219-4f14-b44a-7cc8e1956789
+        turnoId: 123
+        autorizacionId: d747ef3b-ef2d-4c55-8b87-f4a91ac01234
+        estado: INICIADA
