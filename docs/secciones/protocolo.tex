@@ -90,7 +90,7 @@ se actualiza al ritmo del healthcheck.
 \subsection{B3: escalado}
 
 El script \path{experimentos/b3/b3.sh} compara 1 y 3 réplicas de \texttt{inspecciones}, levantadas
-con \texttt{docker compose up -d --scale inspecciones=N}. En cada repetición mide primero
+con \texttt{docker compose up -d -{}-scale inspecciones=N}. En cada repetición mide primero
 con 1 réplica y luego con 3, siempre en ese orden, por lo que un calentamiento o un
 enfriamiento de la máquina a lo largo de la corrida podría afectar más a una de las dos
 configuraciones. Tras escalar espera a que todas las réplicas estén saludables y 10~s más, porque

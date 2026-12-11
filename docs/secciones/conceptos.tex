@@ -1,0 +1,75 @@
+% !TEX root = ../main.tex
+% Sección de Eduardo: relación con los conceptos de la unidad.
+
+\section{Relación con los conceptos de la unidad}
+\label{sec:conceptos}
+
+En este informe se llama transparencia de distribución a la propiedad de que el cliente
+use el sistema sin enterarse de que sus componentes están repartidos en varios procesos.
+A continuación se revisa cuáles de esas transparencias aporta el despliegue de MS-02 con
+contenedores y balanceo, y cuáles no.
+
+\subsection{Transparencias que el despliegue sí aporta}
+
+La de acceso viene del contrato OpenAPI. Cualquier cliente llama a los mismos tres
+endpoints con HTTP, JSON y el mismo tipo de token, y no sabe si le responde una instancia
+o varias.
+
+La de ubicación depende de las tres redes de Docker: \texttt{entrada}, \texttt{servicios} y
+\texttt{datos}. El cliente solo conoce el puerto 8080 del gateway. El gateway encuentra a
+\texttt{inspecciones} por su nombre, y \texttt{inspecciones} encuentra a la base de datos por
+\texttt{db-inspecciones}, un nombre que existe únicamente en la red \texttt{datos}. Ninguna
+configuración guarda una dirección IP: resuelve el DNS interno de Docker y el gateway repite
+la consulta cada 5~s.
+
+La de replicación es la que pone a prueba B3. Con \texttt{-{}-scale} \texttt{inspecciones=3},
+Docker asocia tres direcciones al mismo nombre y el gateway reparte las solicitudes entre
+ellas, mientras el cliente sigue usando la misma URL. Una réplica puede atender cualquier
+solicitud porque el servicio no usa sesión HTTP ni caché propia, el token es autocontenido
+y el estado está en PostgreSQL. Como el reparto depende de la caché de DNS del gateway, el
+script de B3 espera 10~s después de escalar. Crear réplicas tampoco es lento: en un clúster
+K3s de un solo nodo, pasar de 1 a 10 réplicas listas tardó entre 1,8~s con Actix Web y 3,9~s
+con Spring Boot~\cite{saric2026}.
+
+La de concurrencia la garantiza la base de datos y no las réplicas. Si dos réplicas reciben a
+la vez solicitudes para el mismo turno, o con la misma clave de idempotencia, las
+restricciones \texttt{UNIQUE} sobre \texttt{turno\_id} e \texttt{idempotency\_key} impiden
+guardar dos inspecciones.
+
+\subsection{Transparencias que el despliegue no aporta}
+
+La de fallos se cumple a medias. La política \texttt{unless-stopped} reinicia el proceso que
+cae y B2 mide cuánto tarda en volver a estar saludable, pero entretanto el cliente recibe un
+error. Con la base de datos detenida tampoco recibe un código de indisponibilidad sino un 500
+(hipótesis H2.1). Ocultar un fallo de la base de datos exige más: un método de conmutación
+por error en servicios con estado, descrito en la literatura, necesita un clúster
+multiprimario y un reintento en el cliente~\cite{pakrijauskas2022}, y este sistema no tiene
+ninguna de las dos cosas.
+
+B2 cuenta el tiempo de recuperación desde la orden de reinicio hasta la primera respuesta
+correcta. Un estudio reciente de fallos en contenedores mide igual~\cite{alratrout2026}. En
+él, PostgreSQL respondía a una comprobación autenticada en menos de un segundo, pero la
+primera solicitud procesada de punta a punta tardaba en promedio entre 4,0 y 4,4~s según
+la arquitectura. Es la misma diferencia que B2 busca entre «el contenedor está arriba» y
+«el servicio responde».
+
+Tampoco hay transparencia de migración ni de reubicación. Compose despliega todo en un
+solo equipo, y mover un contenedor a otro mientras atiende solicitudes exigiría un
+orquestador, que este trabajo no usa.
+
+\subsection{Escalado horizontal y disponibilidad}
+
+La disponibilidad es el grado en que un sistema está operativo y accesible cuando se lo
+necesita, según la definición de la norma ISO~25010 que recoge
+\cite{pakrijauskas2022}. Cuanto menos tarda un servicio en repararse tras un fallo, más
+disponible está. Con varias réplicas, si una cae las demás siguen respondiendo mientras se
+repara, y el cliente puede no notar el fallo.
+
+Aquí esa ventaja es corta. El gateway y la base de datos son únicos, así que la caída de
+cualquiera de los dos deja sin servicio aunque las tres réplicas estén sanas. Además todo
+corre en un solo equipo, y si el equipo falla se detiene todo a la vez.
+
+Los experimentos tampoco miden esta relación de forma directa. B2 mata la única réplica y
+mide el tiempo de reparación de un servicio sin respaldo, y B3 mide rendimiento sin causar
+fallos. Que tres réplicas mejoren la disponibilidad es entonces un argumento de diseño. Los
+resultados de B2 y de B3 se discuten por separado en la Discusión.
