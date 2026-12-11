@@ -1,0 +1,11 @@
+fecha_hora: 2026-12-11T12:07:28-05:00
+so: Omarchy (kernel 7.3.6-17-omarchy)
+procesador: AMD Ryzen 7 7730U with Radeon Graphics
+hilos_logicos: 16
+ram_fisica_gib: 15.0
+docker_cliente: 29.10.1
+docker_servidor: 29.10.1
+docker_compose: 5.8.1
+docker_so_servidor: Omarchy
+docker_memoria_bytes: 16119562240
+docker_cpu: 16

@@ -113,3 +113,15 @@ Avancé con `docs/secciones/conceptos.tex` analizando qué propiedades cumple re
 Incorporé tres referencias en `docs/referencias.bib`: Al-Ratrout (recuperación de contenedores y PostgreSQL), Šarić et al. (tiempos de escalado de 1 a 10 réplicas) y Pakrijauskas y Mažeika (failover transparente). Contrasté autores, títulos, revista, volumen, número, fecha y DOI directamente en las páginas de las editoriales, así como los datos citados en el texto, incluida la tabla 6 de Šarić. Utilicé Claude como apoyo para contrastar términos de búsqueda bibliográfica y pulir la redacción de los párrafos.
 
 Actualicé el README con los requisitos de Python y LaTeX, los pasos para regenerar las tablas mediante `analysis/analizar.py` y los comandos de compilación del informe. Quedan pendientes la ejecución de los scripts sobre el sistema integrado y mis propias corridas de B2 y B3.
+
+## 11 de diciembre de 2026 · Bryan Lombeida
+
+Registré las características de mi máquina como entorno de referencia, regeneré el secreto JWT local y verifiqué el funcionamiento de los servicios y el acceso autenticado.
+
+Ejecuté el experimento B2, completando las cinco repeticiones correspondientes a la caída de PostgreSQL. Todas devolvieron HTTP 500 y estado unhealthy, con tiempos de recuperación entre 6,1 y 9,9 segundos según el cronómetro del script. Durante la primera caída de Inspecciones, el contenedor no se reinició automáticamente dentro de los 180 segundos establecidos, por lo que conservé los resultados parciales y restauré manualmente el servicio después de la medición.
+
+Completé las seis mediciones de carga de B3, con 3000 solicitudes y un 0 % de errores. Obtuve medianas de 2449,8 RPS con una réplica y 718,5 RPS con tres réplicas. Identifiqué inconsistencias en la correspondencia entre las configuraciones de escala y las muestras de Docker Stats.
+
+Registré diez capturas de evidencias experimentales y conservé los resultados originales sin modificar las hipótesis ni los scripts oficiales. Utilicé ChatGPT Sol 6.2 como apoyo interpretar a fondo las mediciones, comprobar los datos y calcular los estadísticos.
+
+B1 quedó pendiente de los archivos oficiales de Kevin. La finalización de B2 y la validación de las muestras de recursos de B3 requieren coordinación con Eduardo.
