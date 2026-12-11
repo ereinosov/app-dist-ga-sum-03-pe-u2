@@ -49,7 +49,10 @@ docker-compose.yml, .env.example, BITACORA.md
 - Un JWT completo en la variable `TOKEN`, con los permisos `inspecciones:crear` e `inspecciones:consultar`, firmado con el `JWT_SECRET` del `.env`.
 - Java 21 y Maven solo si se compila el servicio fuera de Docker; la imagen de `src/inspecciones/Dockerfile` ya los incluye. El servicio usa Spring Boot 3.5.16 (ver `pom.xml`) y PostgreSQL 17.
 
-<!-- Falta: cómo se genera el JWT (colección de Postman de Carlos) y los requisitos de LaTeX (compilador y paquetes). -->
+- Python 3 para `analysis/analizar.py`; usa solo la biblioteca estándar, no hay nada que instalar con `pip`.
+- Una distribución de LaTeX con `pdflatex` y `biber` (TeX Live o MiKTeX). El informe usa `babel`, `biblatex` con estilo IEEE, `csquotes`, `pgfplots`, `booktabs`, `tabularx` y `microtype`; MiKTeX instala los que falten al compilar.
+
+<!-- Falta: cómo se genera el JWT (colección de Postman de Carlos). -->
 
 ## Cómo levantar el sistema
 
@@ -89,7 +92,23 @@ cd data && sha256sum *.csv *.txt > SHA256SUMS
 
 ## Cómo compilar el informe
 
-<!-- Archivo principal en docs/, orden: pdflatex → biber → pdflatex → pdflatex. -->
+Con los CSV oficiales ya en `data/`, desde la raíz del repositorio se generan las tablas y los gráficos de resultados. El script toma como referencia los archivos `*_bryan.csv` y como contraste los `*_eduardo.csv`, y escribe `analysis/resultados/b1.tex`, `b2.tex` y `b3.tex`:
+
+```
+python3 analysis/analizar.py
+```
+
+En Windows el comando es `python analysis/analizar.py`. Después se compila el informe desde `docs/`; el archivo principal es `main.tex`:
+
+```
+cd docs
+pdflatex main.tex
+biber main
+pdflatex main.tex
+pdflatex main.tex
+```
+
+El resultado es `docs/main.pdf`. Se ejecuta `pdflatex` dos veces después de `biber` para que las referencias y los enlaces internos queden resueltos. Si aún no existe un CSV, la sección correspondiente del informe muestra que sus resultados están pendientes.
 
 ## Video de demostración
 
