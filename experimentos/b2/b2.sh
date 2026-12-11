@@ -21,7 +21,7 @@ trap limpiar EXIT
 ahora_ms() { date +%s%3N; }
 segundos() { awk -v ms="$1" 'BEGIN { printf "%.1f", ms / 1000 }'; }
 cid() { docker compose ps -q inspecciones | head -1; }
-salud() { docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}sin_healthcheck{{end}}' "$(cid)"; }
+salud() { docker inspect -f '{{if not .State.Running}}detenido{{else if .State.Health}}{{.State.Health.Status}}{{else}}sin_healthcheck{{end}}' "$(cid)"; }
 arranque() { docker inspect -f '{{.State.StartedAt}}' "$(cid)"; }
 
 # GET de la inspección base con tope de espera $1 (s). Deja en variables: codigo, codigo_error, espera.
@@ -84,13 +84,22 @@ for rep in $(seq 1 "$REPS"); do
   echo "bd_detenida $rep: http=$c codigo=$e salud=$s recuperacion_s=$rec espera_s=$w"
 done
 
-# --- Fase 2: servicio detenido (docker kill; con docker stop la política unless-stopped no lo reiniciaría)
+# --- Fase 2: el proceso del servicio termina por dentro (kill 1 envía SIGTERM al JVM, que es el PID 1).
+# Con docker kill / docker stop, Docker lo trata como parada manual y unless-stopped no reinicia.
+# Si en 180 s el contenedor no volvió por sí solo, se registra NA y se arranca a mano para seguir.
 for rep in $(seq 1 "$REPS"); do
+  docker compose start inspecciones >/dev/null 2>&1
   esperar_saludable 120 || { echo "inspecciones no está healthy antes de la repetición $rep"; exit 1; }
   antes=$(arranque)
   t_kill=$(ahora_ms)
-  docker kill "$(cid)" >/dev/null
-  consultar 10                                  # el GET sin servicio
+  docker exec "$(cid)" kill 1 >/dev/null
+  # kill 1 retorna antes de que la JVM termine: se consulta cada 0,2 s hasta la primera respuesta distinta de 200 (máx. 15 s).
+  while :; do
+    consultar 3
+    [ "$codigo" != "200" ] && break
+    [ $(( $(ahora_ms) - t_kill )) -gt 15000 ] && break
+    sleep 0.2
+  done
   c=$codigo; e=$codigo_error; w=$espera
   rec=NA
   while [ $(( $(ahora_ms) - t_kill )) -lt 180000 ]; do

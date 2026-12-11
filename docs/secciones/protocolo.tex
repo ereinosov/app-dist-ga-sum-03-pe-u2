@@ -81,7 +81,9 @@ En la fase de servicio detenido, el script termina el proceso por dentro con
 Un primer intento con \texttt{docker kill} dejó el contenedor en \texttt{exited (137)} con
 0 reinicios en la máquina de referencia, de modo que ni \texttt{docker kill} ni
 \texttt{docker stop} sirven para provocar un reinicio automático. Si en 180~s el contenedor
-no volvió, el script anota \texttt{NA} y lo arranca a mano para seguir. El \texttt{GET} de esta fase tiene un tope de 10~s. Después se
+no volvió, el script anota \texttt{NA} y lo arranca a mano para seguir. Como \texttt{kill 1} retorna antes de que la JVM termine, el script consulta cada 0,2~s (cada
+\texttt{GET} con tope de 3~s) hasta la primera respuesta distinta de 200, con un máximo de
+15~s, y anota esa respuesta. Después se
 consulta una vez por segundo hasta que \texttt{StartedAt} cambia y el estado es
 \texttt{healthy}, con un límite de 180~s. El tiempo de recuperación se cuenta desde el
 \texttt{kill 1}.
@@ -110,8 +112,8 @@ misma máquina que el sistema, así que compite con él por CPU.
 De cada medición se calculan cuatro valores. La latencia media se expresa en milisegundos
 y cubre todas las respuestas registradas. El p95 es el tiempo que ocupa la posición
 $\lceil 0{,}95\,n\rceil$ al ordenar los tiempos de menor a mayor. Las solicitudes por
-segundo (rps) resultan de dividir las respuestas entre el tiempo hasta que termina la
-última. El porcentaje de errores cuenta las solicitudes, del total enviado, que no terminaron en
+segundo (rps) resultan de dividir las respuestas entre el tiempo que pasa desde que empieza la
+primera solicitud hasta que termina la última. El porcentaje de errores cuenta las solicitudes, del total enviado, que no terminaron en
 200, incluidas las que \texttt{hey} no llegó a registrar.
 
 Durante la carga se toman muestras repetidas de \texttt{docker stats} (CPU y memoria de cada
