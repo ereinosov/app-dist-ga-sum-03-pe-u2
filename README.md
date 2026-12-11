@@ -68,7 +68,7 @@ bash scripts/entorno.sh <nombre>
 
 <!-- B1: pendiente, lo documenta Kevin con su script. -->
 
-**B2, recuperación.** Detiene `db-inspecciones` y mide qué responde el API y cuánto tarda en recuperarse; después mata `inspecciones` con `docker kill` y mide el tiempo hasta que vuelve a estar saludable. Hace 5 repeticiones por fase (`REPS=3` las cambia).
+**B2, recuperación.** Detiene `db-inspecciones` y mide qué responde el API y cuánto tarda en recuperarse; después termina el proceso de `inspecciones` con `docker exec ... kill 1` (`docker kill` no activa el reinicio automático) y mide el tiempo hasta que vuelve a estar saludable. Hace 5 repeticiones por fase (`REPS=3` las cambia).
 
 ```
 TOKEN=<jwt> bash experimentos/b2/b2.sh <nombre>
@@ -76,7 +76,7 @@ TOKEN=<jwt> bash experimentos/b2/b2.sh <nombre>
 
 Salida: `data/b2_recuperacion_<nombre>.csv`.
 
-**B3, escalado.** Levanta 1 y 3 réplicas de `inspecciones` (`docker compose up -d --scale inspecciones=N`) y lanza 500 solicitudes con 20 clientes contra `GET /api/v1/inspecciones/{inspeccionId}`. Hace 3 repeticiones por configuración y deja el sistema con 1 réplica al terminar. `REPS`, `SOLICITUDES` y `CLIENTES` cambian los valores.
+**B3, escalado.** Levanta 1 y 3 réplicas de `inspecciones` (`docker compose up -d --scale inspecciones=N`) y lanza 20000 solicitudes (tras 2000 de calentamiento) con 20 clientes contra `GET /api/v1/inspecciones/{inspeccionId}`. Hace 3 repeticiones por configuración, alternando el orden 1→3 y 3→1, y deja el sistema con 1 réplica al terminar. `REPS`, `SOLICITUDES`, `CALENTAMIENTO` y `CLIENTES` cambian los valores.
 
 ```
 TOKEN=<jwt> bash experimentos/b3/b3.sh <nombre>

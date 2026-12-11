@@ -39,14 +39,14 @@ guardar dos inspecciones.
 \subsection{Transparencias que el despliegue no aporta}
 
 La de fallos se cumple a medias. La política \texttt{unless-stopped} reinicia el proceso que
-cae y B2 mide cuánto tarda en volver a estar saludable, pero entretanto el cliente recibe un
+termina por sí solo (no el contenedor detenido con \texttt{docker kill} o \texttt{docker stop}), y B2 mide cuánto tarda en volver a estar saludable, pero entretanto el cliente recibe un
 error. Con la base de datos detenida tampoco recibe un código de indisponibilidad sino un 500
 (hipótesis H2.1). Ocultar un fallo de la base de datos exige más: un método de conmutación
 por error en servicios con estado, descrito en la literatura, necesita un clúster
 multiprimario y un reintento en el cliente~\cite{pakrijauskas2022}, y este sistema no tiene
 ninguna de las dos cosas.
 
-B2 cuenta el tiempo de recuperación desde la orden de reinicio hasta la primera respuesta
+B2 cuenta el tiempo de recuperación de la base desde que \texttt{docker compose start} termina hasta la primera respuesta
 correcta. Un estudio reciente de fallos en contenedores mide igual~\cite{alratrout2026}. En
 él, PostgreSQL respondía a una comprobación autenticada en menos de un segundo, pero la
 primera solicitud procesada de punta a punta tardaba en promedio entre 4,0 y 4,4~s según

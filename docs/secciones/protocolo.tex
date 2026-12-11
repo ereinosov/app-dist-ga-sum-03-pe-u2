@@ -46,7 +46,7 @@ de cada una salen de \path{scripts/entorno.sh} (archivos \path{data/entorno_<nom
   \label{tab:entornos}
 \end{table}
 
-% COMPLETAR con data/entorno_bryan.txt: hilos lógicos, versión de Compose y CPU/memoria que ve Docker.
+En el equipo de referencia, Docker ve los 16 hilos lógicos y 16\,119\,562\,240 bytes de memoria; la versión de Docker Compose es la 5.8.1.
 
 \subsection{Carga de trabajo y token}
 
@@ -74,14 +74,17 @@ el código HTTP, el campo \texttt{codigo} del error y el tiempo de respuesta. De
 espera hasta 90~s a que Docker marque \texttt{inspecciones} como \texttt{unhealthy} y anota
 el estado que encuentra. Luego arranca la base con \texttt{docker compose start} y consulta
 una vez por segundo hasta recibir el primer 200, con un límite de 120~s. El tiempo de
-recuperación se cuenta desde ese arranque hasta el 200.
+recuperación se cuenta desde que \texttt{docker compose start} termina hasta el 200.
 
-En la fase de servicio detenido, el script mata el contenedor con \texttt{docker kill}. Con
-\texttt{docker stop} no sirve, porque la política \texttt{unless-stopped} no reinicia un
-contenedor parado a mano. El \texttt{GET} de esta fase tiene un tope de 10~s. Después se
+En la fase de servicio detenido, el script termina el proceso por dentro con
+\texttt{docker exec <contenedor> kill 1}, que envía SIGTERM a la JVM (PID 1 del contenedor).
+Un primer intento con \texttt{docker kill} dejó el contenedor en \texttt{exited (137)} con
+0 reinicios en la máquina de referencia, de modo que ni \texttt{docker kill} ni
+\texttt{docker stop} sirven para provocar un reinicio automático. Si en 180~s el contenedor
+no volvió, el script anota \texttt{NA} y lo arranca a mano para seguir. El \texttt{GET} de esta fase tiene un tope de 10~s. Después se
 consulta una vez por segundo hasta que \texttt{StartedAt} cambia y el estado es
 \texttt{healthy}, con un límite de 180~s. El tiempo de recuperación se cuenta desde el
-\texttt{kill}.
+\texttt{kill 1}.
 
 La consulta por segundo da una resolución de cerca de 1~s en los tiempos de recuperación.
 En la segunda fase hay además hasta 10~s de incertidumbre, porque el estado saludable solo
@@ -90,26 +93,33 @@ se actualiza al ritmo del healthcheck.
 \subsection{B3: escalado}
 
 El script \path{experimentos/b3/b3.sh} compara 1 y 3 réplicas de \texttt{inspecciones}, levantadas
-con \texttt{docker compose up -d -{}-scale inspecciones=N}. En cada repetición mide primero
-con 1 réplica y luego con 3, siempre en ese orden, por lo que un calentamiento o un
-enfriamiento de la máquina a lo largo de la corrida podría afectar más a una de las dos
-configuraciones. Tras escalar espera a que todas las réplicas estén saludables y 10~s más, porque
+con \texttt{docker compose up -d -{}-scale inspecciones=N}. El orden alterna entre
+repeticiones (1 y 3 réplicas, luego 3 y 1, luego 1 y 3), de modo que un calentamiento o un
+enfriamiento de la máquina no favorece siempre a la misma configuración. Tras escalar espera a que todas las réplicas estén saludables y 10~s más, porque
 Nginx vuelve a resolver el nombre del servicio cada 5~s. Se hacen 3 repeticiones por
 configuración.
 
-Cada medición usa \texttt{hey} con 500 solicitudes y 20 clientes concurrentes, después de
-100 solicitudes de calentamiento que no se registran. El generador de carga corre en la
+Cada medición usa \texttt{hey} con 20\,000 solicitudes y 20 clientes concurrentes, después de
+2\,000 solicitudes de calentamiento que no se registran. Una corrida piloto con 500
+solicitudes y 100 de calentamiento duró menos de un segundo por medición y la latencia de
+una réplica bajaba en cada repetición (10,1; 7,6 y 5,3~ms), señal de que se medía el
+arranque en frío de la JVM y no el servicio en régimen. Por eso se subió la carga; el
+piloto se conserva en \path{data/} y se discute en la sección de discusión. El generador de carga corre en la
 misma máquina que el sistema, así que compite con él por CPU.
 
 De cada medición se calculan cuatro valores. La latencia media se expresa en milisegundos
 y cubre todas las respuestas registradas. El p95 es el tiempo que ocupa la posición
 $\lceil 0{,}95\,n\rceil$ al ordenar los tiempos de menor a mayor. Las solicitudes por
 segundo (rps) resultan de dividir las respuestas entre el tiempo hasta que termina la
-última. El porcentaje de errores cuenta las solicitudes, de las 500, que no terminaron en
+última. El porcentaje de errores cuenta las solicitudes, del total enviado, que no terminaron en
 200, incluidas las que \texttt{hey} no llegó a registrar.
 
-Durante la carga se toman muestras de \texttt{docker stats} (CPU y memoria de cada
-contenedor) en \path{data/b3_docker_stats_<nombre>.csv}.
+Durante la carga se toman muestras repetidas de \texttt{docker stats} (CPU y memoria de cada
+contenedor) en \path{data/b3_docker_stats_<nombre>.csv}, con el número de réplicas de
+\texttt{inspecciones} que había en cada muestra. En el piloto, ese archivo mostró réplicas
+de una configuración bajo la etiqueta de la otra, porque el muestreo seguía escribiendo
+después de cambiar el número de réplicas; el script nuevo espera a que el muestreo termine
+antes de escalar.
 
 \subsection{Archivos de datos}
 

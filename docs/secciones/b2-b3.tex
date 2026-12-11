@@ -7,9 +7,9 @@
 \subsection{Objetivos}
 \label{sec:b2-b3-objetivos}
 
-\textbf{B2 (recuperación).} Medir qué responde \texttt{GET /api/v1/inspecciones/\{inspeccionId\}} a través del gateway cuando \texttt{db-inspecciones} está detenida, y cuánto tarda el sistema en volver a atender después de reiniciar la base de datos y después de matar el contenedor \texttt{inspecciones}. La caída del servicio se provoca con \texttt{docker kill}: con \texttt{docker stop}, Docker no lo reiniciaría, porque la política \texttt{unless-stopped} respeta las detenciones manuales. Cada fase se repite 5 veces.
+\textbf{B2 (recuperación).} Medir qué responde \texttt{GET /api/v1/inspecciones/\{inspeccionId\}} a través del gateway cuando \texttt{db-inspecciones} está detenida, y cuánto tarda el sistema en volver a atender después de reiniciar la base de datos y después de matar el contenedor \texttt{inspecciones}. La caída del servicio se provoca terminando su proceso por dentro (\texttt{docker exec ... kill 1}): ni \texttt{docker stop} ni \texttt{docker kill} activan la política \texttt{unless-stopped}, que respeta las detenciones hechas desde fuera. Cada fase se repite 5 veces.
 
-\textbf{B3 (escalado).} Comparar la latencia media, el percentil 95 (p95), las solicitudes por segundo (rps) y el porcentaje de errores de \texttt{GET /api/v1/inspecciones/\{inspeccionId\}} con 1 y con 3 réplicas de \texttt{inspecciones}, levantadas con \texttt{docker compose up --scale inspecciones=3}. La carga es de 500 solicitudes con 20 clientes concurrentes. Cada configuración se repite 3 veces.
+\textbf{B3 (escalado).} Comparar la latencia media, el percentil 95 (p95), las solicitudes por segundo (rps) y el porcentaje de errores de \texttt{GET /api/v1/inspecciones/\{inspeccionId\}} con 1 y con 3 réplicas de \texttt{inspecciones}, levantadas con \texttt{docker compose up --scale inspecciones=3}. La carga es de 20\,000 solicitudes con 20 clientes concurrentes. Cada configuración se repite 3 veces.
 
 \subsection{Hipótesis}
 \label{sec:b2-b3-hipotesis}
@@ -22,4 +22,14 @@ Las hipótesis se escribieron el 8 de diciembre de 2026, antes de ejecutar cualq
   \item[H2.3] Después de \texttt{docker kill} sobre \texttt{inspecciones}, la política \texttt{restart: unless-stopped} lo devuelve a estado saludable entre 20 y 40~s después (mediana de 5 repeticiones). Ese tiempo es el arranque de Spring Boot con JPA más el intervalo del healthcheck definido en el compose.
   \item[H3.1] Con 3 réplicas, los rps son menos de 1,3 veces los de 1 réplica (mediana de 3 repeticiones). La base de datos, el gateway, el generador de carga y las tres réplicas usan los mismos CPU de una sola máquina, así que añadir réplicas no añade capacidad de cómputo.
   \item[H3.2] El porcentaje de errores es 0\,\% con 1 y con 3 réplicas. La carga es de lectura, con un token vigente, sobre una inspección creada antes.
+\end{description}
+
+\subsection{Cambios después de la corrida piloto}
+\label{sec:b2-b3-cambios}
+
+El 11 de diciembre de 2026, antes de repetir las mediciones, se cambió el protocolo a partir de una primera corrida en la máquina de referencia. Las hipótesis anteriores no se modifican y se evaluarán tal como están escritas. Con \texttt{docker kill}, \texttt{inspecciones} quedó en \texttt{exited (137)} sin reiniciarse, así que H2.3 no puede probarse con esa orden. Para B3, 500 solicitudes por medición duraron menos de un segundo y no miden el servicio en régimen. Se añaden estas hipótesis, escritas antes de ejecutar las mediciones nuevas:
+
+\begin{description}
+  \item[H2.3b] Cuando el proceso de \texttt{inspecciones} termina por dentro (\texttt{kill 1}), Docker lo reinicia por \texttt{restart: unless-stopped} y vuelve a estar saludable entre 20 y 40~s después (mediana de 5 repeticiones), con el mismo desglose de tiempo de H2.3.
+  \item[H3.3] Con 20\,000 solicitudes por medición y 2\,000 de calentamiento, los rps con 3 réplicas siguen siendo menos de 1,3 veces los de 1 réplica (misma razón que H3.1), y la latencia media de una réplica deja de bajar de una repetición a la siguiente.
 \end{description}
