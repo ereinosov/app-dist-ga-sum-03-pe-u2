@@ -46,17 +46,57 @@ docker-compose.yml, .env.example, BITACORA.md
 - Docker con Compose v2 (se usa `docker compose`, no `docker-compose`). Las versiones de cada máquina del grupo están en `data/entorno_<nombre>.txt`.
 - Un bash para los scripts de `experimentos/` y `scripts/`: en Windows, Git Bash (viene con Git for Windows; en PowerShell, `bash` abre WSL y falla); en Linux, el de la distribución. Los scripts usan `curl` y `awk`, que ya vienen con ambos.
 - [hey](https://github.com/rakyll/hey) en el `PATH`, solo para B3.
-- Un JWT completo en la variable `TOKEN`, con los permisos `inspecciones:crear` e `inspecciones:consultar`, firmado con el `JWT_SECRET` del `.env`.
+- Un JWT completo en la variable `TOKEN`, con los permisos `inspecciones:crear` e `inspecciones:consultar`, firmado con el `JWT_SECRET` del `.env`. `bash scripts/token.sh` lo genera (ver «Cómo levantar el sistema»); la colección de Postman de `docs/api/` firma los suyos por su cuenta.
 - Java 21 y Maven solo si se compila el servicio fuera de Docker; la imagen de `src/inspecciones/Dockerfile` ya los incluye. El servicio usa Spring Boot 3.5.16 (ver `pom.xml`) y PostgreSQL 17.
 
 - Python 3 para `analysis/analizar.py`; usa solo la biblioteca estándar, no hay nada que instalar con `pip`.
 - Una distribución de LaTeX con `pdflatex` y `biber` (TeX Live o MiKTeX). El informe usa `babel`, `biblatex` con estilo IEEE, `csquotes`, `pgfplots`, `booktabs`, `tabularx` y `microtype`; MiKTeX instala los que falten al compilar.
 
-<!-- Falta: cómo se genera el JWT (colección de Postman de Carlos). -->
 
 ## Cómo levantar el sistema
 
-<!-- Clonar, copiar .env.example a .env, docker compose up, verificación de salud. -->
+Los comandos son para bash (en Windows, Git Bash) y se ejecutan desde la raíz del repositorio.
+
+1. Clonar y entrar:
+
+   ```
+   git clone https://github.com/ereinosov/app-dist-ga-sum-03-pe-u2.git
+   cd app-dist-ga-sum-03-pe-u2
+   ```
+
+2. Crear el `.env` a partir de la plantilla. El `.env` no se sube al repositorio. Hay que cambiar `POSTGRES_PASSWORD` y poner en `JWT_SECRET` un secreto propio de al menos 32 caracteres; el resto de los valores sirve tal cual:
+
+   ```
+   cp .env.example .env
+   ```
+
+3. Construir y levantar los cinco contenedores (base de datos, stub de Turnos y Pagos, Inspecciones, gateway y Portainer). La primera vez descarga las imágenes y compila el servicio, y tardó unos 3 minutos en una de nuestras máquinas:
+
+   ```
+   docker compose up -d --build
+   ```
+
+4. Comprobar que todo está en pie. Inspecciones tarda cerca de 25 segundos en pasar a `healthy`; Portainer no tiene healthcheck y aparece solo como `Up`:
+
+   ```
+   docker compose ps
+   curl http://localhost:8080/gateway-health
+   ```
+
+5. Generar un token y crear la inspección base, la misma que usan B2 y B3 (turno 101). Sin token, el gateway responde 401; con un token válido, la primera vez responde 201 y las siguientes, 200 con la misma inspección:
+
+   ```
+   export TOKEN=$(bash scripts/token.sh)
+   curl -i -X POST http://localhost:8080/api/v1/inspecciones \
+     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -H "Idempotency-Key: b2-b3-inspeccion-base" -d '{"turnoId":101}'
+   ```
+
+   La colección de `docs/api/` prueba los tres endpoints, la idempotencia y los rechazos 401 y 403: se importa en Postman, se crea un entorno con `JWT_SECRET` y `JWT_ISSUER` iguales a los del `.env` y se ejecuta completa con Runner.
+
+6. Portainer queda en `http://localhost:9000`. Pide crear el usuario administrador en los primeros 5 minutos desde que arranca; si la página muestra un aviso de tiempo agotado, se reinicia con `docker compose restart portainer`.
+
+Para detener el sistema, `docker compose down`; con `-v` se borran también los volúmenes con los datos.
 
 ## Cómo repetir los experimentos
 
@@ -116,4 +156,6 @@ El resultado es `docs/main.pdf`. Se ejecuta `pdflatex` dos veces después de `bi
 
 ## Fuentes de diseño
 
-<!-- Una línea por fuente y qué se tomó: TA-PFC-E2, FORM-TL-03, PE-U1. -->
+- **FORM-TL-03:** el contrato `docs/api/openapi.yaml` parte de las operaciones y los esquemas del taller, commit [e72f808](https://github.com/CarlosManotoa007/FORM-TL-03-Taller/blob/e72f80817517a58f6e7a6f6163eba5449c6530e5/docs/api/openapi.yaml); la colección de Postman es una adaptación de ese mismo taller.
+- **PE-U1:** la forma de organizar `data/` (CSV crudos con `SHA256SUMS`), `analysis/` y `docs/`, y el protocolo experimental (corridas repetidas, calentamiento que se descarta, ficha de la máquina de cada integrante) se tomaron de [GA-SUM-02-PE-U1](https://github.com/yaser-uwu/GA-SUM-02-PE-U1).
+- **TA-PFC-E2** ([NixonPiguave/TA-PFC-E2](https://github.com/NixonPiguave/TA-PFC-E2)): referencia de diseño de la topología. De ahí se tomaron los puertos (8080 el gateway, 8081 Turnos y 8082 Inspecciones), la separación en redes de entrada, servicios y datos, los healthchecks con `wget` a `/actuator/health` y PostgreSQL 17 con volumen. El código de GLMR es propio y no se copió.

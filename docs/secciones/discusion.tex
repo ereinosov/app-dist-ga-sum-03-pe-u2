@@ -1,0 +1,123 @@
+\section{Discusión}
+\label{sec:discusion}
+
+\subsection{Hipótesis frente a resultados}
+
+Las hipótesis H2.1 a H3.2 se escribieron el 8 de diciembre, antes de medir, y están en el
+commit \urlcommit{c43e6b4cacf70d38663c517f67da61ef20edde61}. H2.3b y H3.3 se añadieron el 11 de diciembre,
+después de la corrida piloto y antes de las mediciones nuevas, en
+\urlcommit{7a71d2fd2ee27d608c68891d37c04a7785861b51}. La tabla~\ref{tab:veredictos} contrasta cada una con los datos de la
+máquina de contraste (Windows 11 con Docker Desktop); las cifras exactas y las de la máquina de
+referencia están en las tablas de la sección de resultados.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Hipótesis & Resultado en la máquina de contraste & Veredicto \\
+    \midrule
+    H2.1 & 503 \texttt{SERVICIO\_NO\_DISPONIBLE} tras 30,0 a 30,4~s y \texttt{unhealthy}, en las 5 repeticiones & Parcial: tiempo y estado sí, código no \\
+    H2.2 & Primer 200 a los 7,9; 10,8; 10,6; 9,6 y 10,7~s (mediana 10,6~s) & No se cumple (2 de 5) \\
+    H2.3 & Con \texttt{docker kill}, el contenedor no se reinició en 180~s (máquina de referencia, piloto) & Refutada \\
+    H2.3b & Con \texttt{kill 1}, saludable a los 24,5; 23,8; 23,6; 24,0 y 23,7~s (mediana 23,8~s) & Se cumple \\
+    H3.1 & Mediana de 466,4~rps con 1 réplica y 371,6 con 3 (razón 0,80) & Se cumple \\
+    H3.2 & 0\,\% de errores en las 6 mediciones & Se cumple \\
+    H3.3 & Razón 0,80; la latencia media con 1 réplica sigue bajando (56,9; 41,8; 39,4~ms) & Parcial \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Veredicto de cada hipótesis según la máquina de contraste.}
+  \label{tab:veredictos}
+\end{table}
+
+% COMPLETAR con b2_recuperacion_bryan.csv y b3_carga_bryan.csv (corrida oficial): añadir una columna con el resultado de la máquina de referencia y ajustar los veredictos si difieren.
+
+\subsection{B2: qué ve el cliente y cuánto tarda en volver}
+
+Con la base detenida, el \texttt{GET} esperó entre 30,0 y 30,4~s y recibió un 503. Esa espera
+coincide con el tiempo de conexión por defecto de HikariCP, 30~s, que la configuración del
+servicio no modifica. La hipótesis H2.1 esperaba un 500 \texttt{ERROR\_INTERNO}: el manejador
+de errores del servicio responde 503 cuando reconoce un fallo de conexión con PostgreSQL
+(entre ellos, el pool sin conexiones disponibles) y 500 si la excepción es de otro tipo. En la corrida piloto de la máquina de referencia, la bitácora de Bryan
+registra 500 en las cinco caídas, de modo que el mismo código produjo respuestas distintas
+según la máquina. No comprobamos por qué; una explicación posible es que el estado del pool
+al caer la base no fue el mismo, pero no la hemos puesto a prueba.
+
+% COMPLETAR con el tiempo de respuesta de Bryan (data/b2_recuperacion_bryan.csv).
+
+La base no se recupera sola en este experimento: \texttt{docker compose stop} cuenta como
+detención manual, y la política \texttt{unless-stopped} no la reinicia. Lo que medimos es el
+tiempo entre que el operador arranca de nuevo la base y el primer 200 (mediana de 10,6~s,
+con una resolución de cerca de 1~s), que incluye el arranque de PostgreSQL sobre un volumen ya
+inicializado y la reconexión del pool. Sin pretenderlo comparar de igual a igual, un estudio
+de fallos en contenedores muestra también que la base tarda menos en estar lista que el
+servicio en atender la primera solicitud completa~\cite{alratrout2026}.
+
+Con el proceso del servicio terminado por dentro, el gateway respondió 502 en unos 10~ms y
+\texttt{inspecciones} volvió a estar saludable a los 23,6 a 24,5~s, una dispersión de menos
+de 1~s en cinco repeticiones. Ese tiempo incluye el arranque de Spring Boot y la espera del
+siguiente healthcheck, que el Dockerfile del servicio fija cada 10~s. En la corrida piloto, \texttt{docker kill}
+dejó el contenedor detenido durante los 180~s del tope; no investigamos el mecanismo, y por eso
+el protocolo cambió a \texttt{kill 1}.
+
+Las dos fallas se ven distinto desde fuera. La caída del servicio produce un 502 inmediato y
+una recuperación de unos 24~s sin intervención. La caída de la base produce una espera de 30~s
+antes del 503 y exige que alguien la vuelva a arrancar.
+
+\subsection{B3: tres réplicas en un solo equipo}
+
+Con tres réplicas, el servicio atendió menos solicitudes por segundo que con una (mediana de
+371,6 frente a 466,4; razón 0,80), sin errores. Era lo esperado en H3.1: las réplicas, el
+gateway, PostgreSQL y el generador de carga comparten los mismos CPU. En las muestras de
+\texttt{docker stats}, una sola réplica llegó a 288\,\% de CPU en una máquina que Docker
+reparte entre 4 CPU, lo que es coherente con un equipo saturado, aunque esas muestras por sí
+solas no demuestran el cuello de botella.
+
+La dispersión es grande. Con tres réplicas, los rps fueron 371,6; 565,3 y 371,5, y con una
+réplica, 348,9; 466,4 y 498,8. La medición más lenta con una réplica fue la primera de la
+sesión, lo que indica que 2\,000 solicitudes de calentamiento no bastaron para que la JVM
+llegara a régimen. Con tres repeticiones no se puede separar el ruido del efecto del orden de
+ejecución, aunque el orden alternó (1 y 3, 3 y 1, 1 y 3).
+
+La corrida piloto de la máquina de referencia, con 500 solicitudes por medición, dio una
+razón de 0,293. Cada medición duró menos de un segundo y la latencia media con una réplica bajó
+de 10,1 a 7,6 y a 5,3~ms entre repeticiones, es decir, se medía el arranque en frío y no el
+servicio en régimen. Ese piloto se conserva como evidencia y no entra en las conclusiones.
+
+\subsection{Decisión de contenerización para el PFC}
+
+Los datos respaldan tres decisiones para el servicio de Inspecciones del PFC:
+\begin{itemize}
+  \item Mantener \texttt{restart: unless-stopped} en todos los servicios: ante un fallo del
+        proceso, el servicio vuelve en unos 24~s sin intervención.
+  \item No añadir réplicas en un solo equipo con esta carga: tres réplicas rindieron
+        0,80 veces lo de una. Escalar solo tendría sentido con más de un nodo, y eso no se midió.
+  \item Revisar el tiempo de espera del pool de conexiones, hoy de 30~s, para que el cliente
+        reciba el 503 antes. Es una propuesta que no se probó.
+\end{itemize}
+
+Los resultados de PE-U1~\cite{pe-u1} permiten dimensionar lo que aquí se mide. Entre procesos y
+sin base de datos, la latencia media de ida y vuelta de un mensaje de 100~B fue de 0,413~ms con
+sockets TCP y de 0,651~ms con gRPC (cinco corridas secuenciales de 100 muestras, sesión
+\texttt{20261120-175011-kevin}). En B3, una solicitud completa por el gateway, con JWT, el servicio y
+PostgreSQL, tardó en promedio entre 35,1 y 56,9~ms con 20 clientes concurrentes. Son cargas
+distintas y no se restan, pero la diferencia es de 54 a 138 veces: el costo del protocolo entre
+procesos que midió PE-U1 pesa poco frente al resto del camino de una solicitud HTTP.
+
+\subsection{Amenazas a la validez y lo que no se midió}
+
+\begin{itemize}
+  \item Las dos máquinas difieren en sistema operativo y en recursos (Linux nativo frente a
+        Docker Desktop con 4 CPU y 5,79~GiB), por lo que sus resultados no se promedian.
+  \item B2 tiene 5 repeticiones por fase y B3, 3 por configuración; las medianas de tres
+        valores son frágiles.
+  \item El generador de carga corre en el mismo equipo que el sistema y compite por CPU.
+  \item El tiempo de recuperación se consulta una vez por segundo, y el estado saludable de
+        \texttt{inspecciones} se actualiza al ritmo del healthcheck.
+  \item La caída de la base se provoca con una detención manual; no se midió que Docker la
+        reinicie por sí mismo, ni la caída del gateway ni del stub de Turnos.
+  \item Solo se midió lectura (\texttt{GET}); las escrituras no entran en B3.
+  \item Las versiones de \texttt{hey} difieren entre sistemas, y la de Windows escribe el
+        \texttt{offset} con signo negativo; el script calcula la duración como diferencia
+        entre el último fin y el primer inicio para evitarlo.
+\end{itemize}

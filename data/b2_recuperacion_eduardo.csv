@@ -1,0 +1,11 @@
+repeticion,fase,codigo_http,codigo_error,estado_salud,tiempo_recuperacion_s,fecha_hora,espera_respuesta_s
+1,bd_detenida,503,SERVICIO_NO_DISPONIBLE,unhealthy,7.9,2026-12-11T16:50:38-05:00,30.408534
+2,bd_detenida,503,SERVICIO_NO_DISPONIBLE,unhealthy,10.8,2026-12-11T16:51:55-05:00,30.039484
+3,bd_detenida,503,SERVICIO_NO_DISPONIBLE,unhealthy,10.6,2026-12-11T16:53:13-05:00,30.024984
+4,bd_detenida,503,SERVICIO_NO_DISPONIBLE,unhealthy,9.6,2026-12-11T16:54:31-05:00,30.102386
+5,bd_detenida,503,SERVICIO_NO_DISPONIBLE,unhealthy,10.7,2026-12-11T16:55:48-05:00,30.016429
+1,servicio_detenido,502,,healthy,24.5,2026-12-11T16:56:16-05:00,0.010679
+2,servicio_detenido,502,,healthy,23.8,2026-12-11T16:56:44-05:00,0.012627
+3,servicio_detenido,502,,healthy,23.6,2026-12-11T16:57:11-05:00,0.008991
+4,servicio_detenido,502,,healthy,24.0,2026-12-11T16:57:38-05:00,0.009574
+5,servicio_detenido,502,,healthy,23.7,2026-12-11T16:58:06-05:00,0.008162
