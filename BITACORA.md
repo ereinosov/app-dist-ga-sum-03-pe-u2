@@ -151,3 +151,9 @@ Docker Desktop no respondía al inicio. Después de iniciarlo, levanté
 PostgreSQL y el stub para medir. Al terminar B1, levanté el resto del
 despliegue y comprobé que el gateway y Portainer respondían. Quedó
 pendiente la corrida de referencia de Bryan.
+
+## 11 de diciembre de 2026 · Bryan Lombeida
+
+En B2 completé las diez mediciones. PostgreSQL recuperó el acceso en diez segundos o menos en los cinco intentos, según el cronómetro del script, mientras que Inspecciones logró cinco reinicios automáticos con una mediana de recuperación de 11,5 segundos. En B3 obtuve un factor de rendimiento de 2,090 al comparar los RPS medianos de una y tres réplicas, observando errores en dos mediciones con una réplica. En B1 comprobé una reducción del 63,71 % en el tamaño mediano de la imagen multietapa.
+
+Conservé los CSV originales y sus respaldos, registré nuevas evidencias experimentales, corregí la nomenclatura de las capturas de Postman y Portainer y sustituí una evidencia que exponía el secreto JWT anterior. Utilicé OpenCode como apoyo para ejecutar los experimentos, verificar la integridad de los datos y calcular los estadísticos. Finalmente, dejé el sistema saludable con una réplica de Inspecciones y los registros de PostgreSQL intactos. Utilicé ChatGPT Sol 6.2 como apoyo interpretar a fondo las mediciones, comprobar los datos y calcular los estadísticos.
