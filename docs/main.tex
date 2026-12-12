@@ -14,6 +14,7 @@
 \usepackage{csquotes}
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{referencias.bib}
+\addbibresource{secciones/referencias-kevin.bib}
 \graphicspath{{figuras/}}
 \urlstyle{same}
 \setlength{\parindent}{0pt}
@@ -79,7 +80,8 @@
 
 \Needspace{6\baselineskip}
 \section{Resultados experimentales}
-\resultado{b1}
+\IfFileExists{../analysis/resultados/b1.tex}{\resultado{b1}}{%
+  \incluirseccion{resultados-b1-kevin}}
 \resultado{b2}
 \resultado{b3}
 
@@ -88,6 +90,7 @@
 \incluirseccion{conclusiones}
 
 \section{Aportes individuales}
+\input{secciones/aporte-kevin}
 \begin{table}[H]
   \centering
   \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
@@ -100,13 +103,14 @@
       \urlcommit{dea996180eb02e839077372cd1f5b992fa8453ee}\newline
       \urlcommit{7a745fab964a253e1b818ed2fbf93e3e5798f19e}\newline
       \urlcommit{a367482f43cb1343f5c266979dcdb0f9073302b2} \\
+    \aporteKevin
     % Insertar aquí las filas del equipo. Usar \urlcommit{<hash>} para cada enlace.
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \section{Declaración de uso de inteligencia artificial}
-Declaraciones individuales pendientes de incorporar.
+\incluirseccion{declaracion-ia-kevin}
 % Cada integrante agrega su declaración personal: herramienta, versión, uso y verificación.
 
 \printbibliography[title={Referencias}]
