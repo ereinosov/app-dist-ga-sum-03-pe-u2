@@ -172,3 +172,10 @@ Revisé los CSV definitivos que subió Bryan y el B1 de Kevin, ejecuté `analysi
 Reescribí `docs/secciones/discusion.tex` con una columna por máquina y el veredicto de las siete hipótesis. Ninguna se cumplió en las dos máquinas: H2.3b, H3.1 y H3.2 solo en la mía, H2.2 solo en la de Bryan. Detecté que, en las dos máquinas, la medición con tres réplicas posterior a un escalado fue menor que la hecha con las tres ya activas. Dejé como pendiente de una próxima corrida el código de estado de cada respuesta y el estado del pool al caer la base, porque no se registraron. Redacté `docs/secciones/conclusiones.tex` con cifras de B1, B2 y B3, generé `data/SHA256SUMS` sobre los 14 archivos de `data/` y comprobé que `sha256sum -c` pasa.
 
 Al compilar encontré tres problemas fuera de mis archivos: `referencias-bryan.bib` no está cargado en `main.tex`, las declaraciones y aportes de Bryan no se incluyen, y el B1 de Kevin deja de aparecer cuando existe `analysis/resultados/b1.tex`. Preparé mi declaración de IA y mi fila de la tabla de aportes en archivos aparte. Usé Claude como apoyo para verificar los cálculos de medianas, contrastar el texto con los CSV y pulir la redacción. Quedan el enlace del video en el README y el cierre de `main.tex`.
+
+
+## 12 de diciembre de 2026 · Kevin García
+
+Comparé mi corrida de B1 con la de referencia de Bryan. La imagen multietapa redujo la mediana del tamaño un 70,7 % en mi equipo y un 63,7 % en el suyo. Los tiempos de construcción bajaron en ambos equipos y el tiempo hasta el estado saludable cambió poco. Dejé la comparación en el informe y aclaré en el README de B1 qué CSV corresponde a cada corrida.
+
+Preparé el diagrama del despliegue en draw.io y subí el archivo editable y el PDF. También guardé en `evidencias/kevin/` las capturas de Docker Compose, B1 y la ejecución de la colección de Postman. La ejecuté con Newman contra mi despliegue local y pasaron las 33 comprobaciones de las 9 solicitudes.
