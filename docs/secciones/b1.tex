@@ -28,4 +28,9 @@ Para el PFC usaría la imagen multietapa por la reducción de tamaño y
 porque permite conservar las herramientas de compilación en la primera
 etapa. Los tiempos dependen de la conexión con el repositorio de
 dependencias, la carga de la máquina y el intervalo del healthcheck.
-Queda pendiente la comparación con la corrida de referencia de Bryan.
+En la corrida de referencia de Bryan, la mediana del tamaño bajó de
+1032,44 a 374,63 MiB (63,7\,\%). En mi equipo bajó un 70,7\,\%.
+En los dos equipos se cumplió la hipótesis del 40\,\% y se redujeron
+los tiempos de construcción con y sin caché. El arranque saludable
+cambió de 10,39 a 10,40 s en la referencia y de 15,95 a 16,16 s
+en mi corrida. En ambos casos el cambio fue pequeño.
