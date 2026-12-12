@@ -22,9 +22,8 @@ docker image ls rtv-b1-una-etapa
 docker image ls rtv-b1-multi-etapa
 ```
 
-Bryan utiliza `data/b1_build.csv` como salida de referencia. Para incluir
-el contraste, ejecuta desde la raíz
-`python analysis/analizar.py --b1-contraste data/b1_build_kevin.csv`. Usa una carpeta
+Bryan utiliza `data/b1_build.csv` como salida de referencia y Kevin
+utiliza `data/b1_build_kevin.csv` para el contraste. Usa una carpeta
 fuera de `data/` para ensayos. Una corrida completa registra seis filas.
 Si falla a mitad, conserva esa salida por separado y usa una ruta
 nueva para repetir. Registra el entorno y entrega los CSV íntegros
