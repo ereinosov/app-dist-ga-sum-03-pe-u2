@@ -4,7 +4,7 @@
 \usepackage{lmodern}
 \usepackage[margin=26mm]{geometry}
 \usepackage{microtype}
-\usepackage{booktabs,tabularx}
+\usepackage{booktabs,tabularx,xltabular}
 \usepackage{graphicx,float,needspace}
 \usepackage{pgfplots}
 \usetikzlibrary{babel}
@@ -13,8 +13,11 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{csquotes}
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\DefineBibliographyStrings{spanish}{artno={artículo}}
 \addbibresource{referencias.bib}
 \addbibresource{secciones/referencias-kevin.bib}
+\IfFileExists{secciones/referencias-bryan.bib}{%
+  \addbibresource{secciones/referencias-bryan.bib}}{}
 \graphicspath{{figuras/}}
 \urlstyle{same}
 \setlength{\parindent}{0pt}
@@ -66,8 +69,10 @@
   \vfill
 
   \url{https://github.com/ereinosov/app-dist-ga-sum-03-pe-u2}\par
-  9 de diciembre de 2026\par
-  \IfFileExists{secciones/conclusiones.tex}{}{\small Borrador de integración\par}
+  12 de diciembre de 2026\par
+  \IfFileExists{secciones/conclusiones.tex}{%
+    \IfFileExists{figuras/arquitectura-desplegada.pdf}{}{\small Borrador de integración\par}%
+  }{\small Borrador de integración\par}
 \end{titlepage}
 \hypersetup{pageanchor=true}
 
@@ -75,6 +80,10 @@
 \input{secciones/b2-b3}
 \incluirseccion{arquitectura}
 \incluirseccion{implementacion}
+\IfFileExists{secciones/implementacion.tex}{%
+  \par El contrato OpenAPI del despliegue se actualizó después de las
+  mediciones de B2 para documentar el código HTTP 503 en GET y PATCH
+  cuando el servicio detecta un fallo de conexión con PostgreSQL.\par}{}
 \input{secciones/seguridad}
 \incluirseccion{protocolo}
 
@@ -89,29 +98,43 @@
 \incluirseccion{conceptos}
 \incluirseccion{conclusiones}
 
+\Needspace{6\baselineskip}
 \section{Aportes individuales}
 \input{secciones/aporte-kevin}
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
-    \toprule
-    Integrante & Aporte y enlaces a commits \\
-    \midrule
-    Carlos Manotoa &
-      Filtro JWT, configuración de Nginx, contrato OpenAPI, colección de Postman,
-      script de análisis e integración del informe.\newline
-      \urlcommit{dea996180eb02e839077372cd1f5b992fa8453ee}\newline
-      \urlcommit{7a745fab964a253e1b818ed2fbf93e3e5798f19e}\newline
-      \urlcommit{a367482f43cb1343f5c266979dcdb0f9073302b2} \\
-    \aporteKevin
-    % Insertar aquí las filas del equipo. Usar \urlcommit{<hash>} para cada enlace.
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\incluirseccion{aporte-bryan}
+\providecommand{\aporteBryan}{}
+\input{secciones/aporte-eduardo}
+
+\begin{xltabular}{\linewidth}{@{}p{.22\linewidth}X@{}}
+  \toprule
+  Integrante & Aporte y enlaces a commits \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Integrante & Aporte y enlaces a commits \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  Carlos Manotoa &
+    Filtro JWT, configuración de Nginx, contrato OpenAPI, colección de Postman,
+    script de análisis e integración del informe.\newline
+    \urlcommit{dea996180eb02e839077372cd1f5b992fa8453ee}\newline
+    \urlcommit{7a745fab964a253e1b818ed2fbf93e3e5798f19e}\newline
+    \urlcommit{a367482f43cb1343f5c266979dcdb0f9073302b2}\newline
+    \urlcommit{2759465ca247b583492273dfe91096660397c9ee} \\
+  \aporteKevin
+  \aporteBryan
+  \aporteEduardo
+\end{xltabular}
 
 \section{Declaración de uso de inteligencia artificial}
 \incluirseccion{declaracion-ia-kevin}
-% Cada integrante agrega su declaración personal: herramienta, versión, uso y verificación.
+\incluirseccion{declaracion-ia-bryan}
+\incluirseccion{declaracion-ia-eduardo}
+
+\textbf{Carlos Manotoa.}
+En el desarrollo de este trabajo, se utilizó inteligencia artificial como una herramienta de apoyo. Su uso para ayudar en la resolución de tareas, la búsqueda y el filtrado de información, así como a la identificación y corrección de errores humanos. En todos los casos, los resultados fueron revisados, contrastados y adaptados por el autor. El trabajo final fue realizado únicamente por Carlos Manotoa, autor del trabajo designado.
 
 \printbibliography[title={Referencias}]
 \end{document}

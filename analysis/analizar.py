@@ -208,7 +208,10 @@ def resultados(experimento, grupos, maquina):
     detalle = {
         "b1": "Medianas por variante. El tamaño se convierte de bytes a MiB.",
         "b2": r"\texttt{000} indica que no hubo respuesta HTTP. GET (s) indica la espera de la respuesta tras la caída. Un guion indica un dato ausente o una recuperación fuera del plazo.",
-        "b3": "Medianas de los valores disponibles por número de réplicas. El p95 se calcula por corrida.",
+        "b3": (
+            "Medianas de los valores disponibles por número de réplicas. "
+            "El p95 se calcula por corrida. Los RPS incluyen las respuestas registradas con error."
+        ),
     }[experimento]
     return tabla(experimento, grupos, titulo + ". " + detalle) + "\n" + grafico(experimento, grupos, titulo + ".")
 
@@ -230,6 +233,10 @@ def main():
         for experimento, nombre in ARCHIVOS.items():
             ruta = args.datos / nombre
             contraste = getattr(args, f"{experimento}_contraste")
+            if experimento == "b1" and ruta.is_file() and contraste is None:
+                contraste_nominal = ruta.with_stem(ruta.stem + "_kevin")
+                if contraste_nominal.is_file():
+                    contraste = contraste_nominal
             if experimento in {"b2", "b3"}:
                 referencia_nominal = ruta.with_stem(ruta.stem + "_bryan")
                 if referencia_nominal.is_file():

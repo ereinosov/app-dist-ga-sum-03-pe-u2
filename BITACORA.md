@@ -63,20 +63,13 @@ Utilicé ChatGPT como un asistente de apoyo para comprender las anotaciones de J
 
 ## 9 de diciembre de 2026 · Carlos Manotoa
 
-Bloque D: filtro JWT, gateway, contrato OpenAPI, colección de Postman, análisis de CSV e integración del informe.
-
-En el primer ensayo, el servicio del equipo todavía no tenía `pom.xml` ni stub en `main`. Se verificaron por separado el filtro y Nginx con Spring Boot y Docker. Newman aprobó 33 comprobaciones en ese entorno de prueba.
-
-Con el proyecto base de Bryan en `main`, el filtro pasó a `com.rtv.inspecciones.seguridad`. `mvn clean verify` pasó con PostgreSQL 17.7 y la imagen multietapa quedó saludable. En una red Docker de prueba, Nginx recibió los 401 y 403 del filtro para POST, GET y PATCH. Las solicitudes autorizadas llegaron a Spring, que devolvió 404 porque faltaban los controladores. El analizador se ajustó a los CSV por máquina y se verificó con datos sintéticos fuera del repositorio.
+Implementé el filtro JWT y el gateway Nginx, ajusté el contrato OpenAPI y preparé la colección de Postman y el analizador de CSV. Probé el filtro y el gateway en un entorno aislado. Tras incorporar el proyecto base, integré el filtro en `com.rtv.inspecciones.seguridad` y verifiqué la compilación con Maven y la conexión con PostgreSQL.
 
 ## 10 de diciembre de 2026 · Carlos Manotoa
 
-Probé el Compose del equipo con la persistencia y el stub de Bryan y los límites de memoria de Kevin. PostgreSQL, Inspecciones, el stub y Nginx quedaron saludables. Portainer respondió 200 y PostgreSQL creó la tabla `inspecciones`. Desde el contenedor de Inspecciones consulté los siete turnos definidos en el stub. Por el gateway, las tres rutas respondieron 401 sin token o con token vencido y 403 sin el permiso de la operación. Con los permisos correctos, Spring devolvió 404 mientras estaban pendientes los controladores.
+Verifiqué el arranque en Docker Compose y guardé mis capturas de Compose, Portainer y Newman en `evidencias/carlos/`. Con los controladores integrados, corregí el script de Postman para que firmara los JWT solo en las solicitudes autenticadas.
 
-Guardé en `evidencias/carlos/` las capturas de la ejecución de Compose y de la lista de contenedores de Portainer, con usuario, equipo y fecha visibles. Preparé el entorno local de Postman con el turno 102 y comprobé que sigue libre en la base local. También incluí en la tabla de aportes los enlaces a mis tres commits publicados.
-
-Con los controladores de Bryan disponibles, actualicé la colección para firmar los JWT solamente dentro de la carpeta de solicitudes autenticadas. Ejecuté Newman contra el Compose local con el turno 102: completó 9 solicitudes y aprobó 33 aserciones. El reintento conservó el UUID y PostgreSQL registró una sola inspección del turno 102, en estado `EN_EJECUCION`. El turno 101 siguió libre para B2 y B3. Las dos solicitudes sin autenticación también pasaron en una ejecución independiente sin credenciales. Guardé la captura de Newman en `evidencias/carlos/`.
-
+Newman aprobó 33 aserciones en 9 solicitudes contra el servicio real. El reintento conservó el UUID y PostgreSQL registró una sola inspección para el turno 102, en estado `EN_EJECUCION`. Comprobé los rechazos 401 sin token o con token vencido y 403 sin permiso. El turno 101 quedó libre para los experimentos. La colección corregida y las capturas se publicaron en `2759465`.
 
 ## 10 de diciembre de 2026 · Bryan Lombeida
 
@@ -172,3 +165,9 @@ Revisé los CSV definitivos que subió Bryan y el B1 de Kevin, ejecuté `analysi
 Reescribí `docs/secciones/discusion.tex` con una columna por máquina y el veredicto de las siete hipótesis. Ninguna se cumplió en las dos máquinas: H2.3b, H3.1 y H3.2 solo en la mía, H2.2 solo en la de Bryan. Detecté que, en las dos máquinas, la medición con tres réplicas posterior a un escalado fue menor que la hecha con las tres ya activas. Dejé como pendiente de una próxima corrida el código de estado de cada respuesta y el estado del pool al caer la base, porque no se registraron. Redacté `docs/secciones/conclusiones.tex` con cifras de B1, B2 y B3, generé `data/SHA256SUMS` sobre los 14 archivos de `data/` y comprobé que `sha256sum -c` pasa.
 
 Al compilar encontré tres problemas fuera de mis archivos: `referencias-bryan.bib` no está cargado en `main.tex`, las declaraciones y aportes de Bryan no se incluyen, y el B1 de Kevin deja de aparecer cuando existe `analysis/resultados/b1.tex`. Preparé mi declaración de IA y mi fila de la tabla de aportes en archivos aparte. Usé Claude como apoyo para verificar los cálculos de medianas, contrastar el texto con los CSV y pulir la redacción. Quedan el enlace del video en el README y el cierre de `main.tex`.
+
+## 12 de diciembre de 2026 · Carlos Manotoa
+
+Regeneré las tablas y gráficos de B1, B2 y B3 con los CSV definitivos. Incorporé el contraste de Kevin en B1 y aclaré que los RPS de B3 incluyen las respuestas con error. Verifiqué los 14 archivos del manifiesto `SHA256SUMS` y documenté el HTTP 503 por fallo de conexión con PostgreSQL en GET y PATCH.
+
+Integré en `main.tex` los aportes y declaraciones de Bryan y Eduardo, añadí mi declaración de IA y ajusté la tabla de aportes. La compilación de prueba quedó en 23 páginas, sin avisos `Overfull` ni citas sin resolver. Envié mi tramo del video al compañero encargado del montaje.
