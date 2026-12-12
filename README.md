@@ -50,7 +50,7 @@ docker-compose.yml, .env.example, BITACORA.md
 - Java 21 y Maven solo si se compila el servicio fuera de Docker; la imagen de `src/inspecciones/Dockerfile` ya los incluye. El servicio usa Spring Boot 3.5.16 (ver `pom.xml`) y PostgreSQL 17.
 
 - Python 3 para `analysis/analizar.py`; usa solo la biblioteca estándar, no hay nada que instalar con `pip`.
-- Una distribución de LaTeX con `pdflatex` y `biber` (TeX Live o MiKTeX). El informe usa `babel`, `biblatex` con estilo IEEE, `csquotes`, `pgfplots`, `booktabs`, `tabularx` y `microtype`; MiKTeX instala los que falten al compilar.
+- Una distribución de LaTeX con `pdflatex` y `biber` (TeX Live o MiKTeX). El informe usa `babel`, `biblatex` con estilo IEEE, `csquotes`, `pgfplots`, `booktabs`, `tabularx`, `xltabular` y `microtype`; MiKTeX instala los que falten al compilar.
 
 
 ## Cómo levantar el sistema
