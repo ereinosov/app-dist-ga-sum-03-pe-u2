@@ -139,3 +139,15 @@ Probé los scripts en mi máquina (Windows 11, Docker Desktop) con corridas cort
 Con los scripts corregidos hice mis corridas oficiales en mi máquina: cinco repeticiones de cada fase de B2 y tres por configuración en B3, con 20.000 solicitudes. En B2, la base detenida dio 503 `SERVICIO_NO_DISPONIBLE` tras 30,0 a 30,4 s en las cinco, y el primer 200 llegó entre 7,9 y 10,8 s después de arrancarla, por lo que H2.2 (10 s o menos en cada una) se cumple solo en dos de cinco. Tras `kill 1`, el servicio volvió a estar saludable en 23,6 a 24,5 s (mediana 23,8 s), dentro de lo previsto en H2.3b. En B3, la mediana fue de 466,4 rps con una réplica y 371,6 con tres (razón 0,80), con 0 % de errores. Quedan guardados `b2_recuperacion_eduardo.csv`, `b3_carga_eduardo.csv` y `b3_docker_stats_eduardo.csv`, más siete capturas en `evidencias/eduardo/` (compose, Portainer, tres de Postman con 33 pruebas aprobadas, B2 y B3).
 
 Quedan pendientes `SHA256SUMS` cuando estén todos los CSV y que Bryan repita las suyas con los scripts nuevos.
+
+## 11 de diciembre de 2026 · Kevin García
+
+Completé B1 en mi equipo con el microservicio del grupo. Hice tres
+repeticiones por variante y guardé el CSV original y los datos del
+entorno. La mediana del tamaño bajó de 403,61 a 118,18 MiB con la
+imagen multietapa.
+
+Docker Desktop no respondía al inicio. Después de iniciarlo, levanté
+PostgreSQL y el stub para medir. Al terminar B1, levanté el resto del
+despliegue y comprobé que el gateway y Portainer respondían. Quedó
+pendiente la corrida de referencia de Bryan.
