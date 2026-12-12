@@ -106,7 +106,11 @@ Todos los comandos se ejecutan desde la raíz del repositorio, en bash, con el s
 bash scripts/entorno.sh <nombre>
 ```
 
-<!-- B1: pendiente, lo documenta Kevin con su script. -->
+**B1, construcción multietapa.** Compara la imagen de una sola etapa con la multietapa: tamaño, tiempo de build sin caché y con caché, y tiempo de arranque hasta el primer healthcheck saludable. Antes de cronometrar hay que descargar las imágenes base y levantar `db-inspecciones` y `turnos-stub` (los pasos exactos están en `experimentos/b1/README.md`). Una corrida completa registra seis filas.
+
+```
+python experimentos/b1/medir.py data/b1_build_<nombre>.csv src/main/java/com/rtv/inspecciones/InspeccionesApplication.java
+```
 
 **B2, recuperación.** Detiene `db-inspecciones` y mide qué responde el API y cuánto tarda en recuperarse; después termina el proceso de `inspecciones` con `docker exec ... kill 1` (`docker kill` no activa el reinicio automático) y mide el tiempo hasta que vuelve a estar saludable. Hace 5 repeticiones por fase (`REPS=3` las cambia).
 
@@ -152,7 +156,7 @@ El resultado es `docs/main.pdf`. Se ejecuta `pdflatex` dos veces después de `bi
 
 ## Video de demostración
 
-<!-- Enlace. -->
+Video de respaldo con los cuatro integrantes: demostración del sistema y del experimento B3. Está en YouTube como no listado: <https://youtu.be/6LZy9yKvQdQ>
 
 ## Fuentes de diseño
 

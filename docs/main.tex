@@ -16,8 +16,7 @@
 \DefineBibliographyStrings{spanish}{artno={artículo}}
 \addbibresource{referencias.bib}
 \addbibresource{secciones/referencias-kevin.bib}
-\IfFileExists{secciones/referencias-bryan.bib}{%
-  \addbibresource{secciones/referencias-bryan.bib}}{}
+\addbibresource{secciones/referencias-bryan.bib}
 \graphicspath{{figuras/}}
 \urlstyle{same}
 \setlength{\parindent}{0pt}
@@ -89,8 +88,12 @@
 
 \Needspace{6\baselineskip}
 \section{Resultados experimentales}
+\begingroup
+\colorlet{blue}{black}
+\colorlet{red}{black}
 \IfFileExists{../analysis/resultados/b1.tex}{\resultado{b1}}{%
   \incluirseccion{resultados-b1-kevin}}
+\endgroup
 \resultado{b2}
 \resultado{b3}
 

@@ -171,3 +171,10 @@ Al compilar encontré tres problemas fuera de mis archivos: `referencias-bryan.b
 Regeneré las tablas y gráficos de B1, B2 y B3 con los CSV definitivos. Incorporé el contraste de Kevin en B1 y aclaré que los RPS de B3 incluyen las respuestas con error. Verifiqué los 14 archivos del manifiesto `SHA256SUMS` y documenté el HTTP 503 por fallo de conexión con PostgreSQL en GET y PATCH.
 
 Integré en `main.tex` los aportes y declaraciones de Bryan y Eduardo, añadí mi declaración de IA y ajusté la tabla de aportes. La compilación de prueba quedó en 23 páginas, sin avisos `Overfull` ni citas sin resolver. Envié mi tramo del video al compañero encargado del montaje.
+
+
+## 12 de diciembre de 2026 · Kevin García
+
+Comparé mi corrida de B1 con la de referencia de Bryan. La imagen multietapa redujo la mediana del tamaño un 70,7 % en mi equipo y un 63,7 % en el suyo. Los tiempos de construcción bajaron en ambos equipos y el tiempo hasta el estado saludable cambió poco. Dejé la comparación en el informe y aclaré en el README de B1 qué CSV corresponde a cada corrida.
+
+Preparé el diagrama del despliegue en draw.io y subí el archivo editable y el PDF. También guardé en `evidencias/kevin/` las capturas de Docker Compose, B1 y la ejecución de la colección de Postman. La ejecuté con Newman contra mi despliegue local y pasaron las 33 comprobaciones de las 9 solicitudes.
