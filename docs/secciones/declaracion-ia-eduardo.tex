@@ -1,0 +1,19 @@
+\paragraph{Eduardo David Reinoso Vélez.}
+Utilicé Claude, de Anthropic, con el modelo Claude Sonnet 5.5, como asistente de apoyo durante
+el desarrollo. Lo empleé para validar la sintaxis en Bash y LaTeX, revisar el formato de los
+scripts \texttt{b2.sh}, \texttt{b3.sh}, \texttt{entorno.sh} y \texttt{token.sh}, y pulir la
+redacción y coherencia de \texttt{docs/INTEGRACION.md}, del README y de las secciones de
+protocolo, conceptos, discusión y conclusiones. También lo usé como apoyo para contrastar
+términos de búsqueda bibliográfica, revisar las salidas de los CSV de la corrida piloto de Bryan
+y verificar los cálculos de medianas y razones frente a las tablas del informe.
+
+Ejecuté \texttt{b2.sh} y \texttt{b3.sh} en mi equipo, y las capturas y los CSV de B2 y B3 de mi
+máquina salen de esas ejecuciones. Las pruebas cortas mostraron dos errores: la
+duración de B3 salía mal por el \texttt{offset} negativo que escribe \texttt{hey} en Windows, y
+el primer \texttt{GET} tras \texttt{kill 1} devolvía 200 porque el comando retorna antes de que
+termine la JVM. Contrasté con Claude la causa de ambas anomalías y la sintaxis de las
+correcciones antes de volver a ejecutar los scripts para las corridas oficiales. Escribí las
+hipótesis H2.3b y H3.3 antes de repetir las mediciones. Comprobé que las cifras de la discusión
+y de las conclusiones coincidieran con los CSV y con las tablas que genera \texttt{analizar.py},
+y que \texttt{sha256sum -c} pasara sobre los datos. Contrasté los datos de mis tres referencias
+directamente con las páginas de las editoriales.
