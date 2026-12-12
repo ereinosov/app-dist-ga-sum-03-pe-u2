@@ -1,0 +1,45 @@
+\section{Contenerización de Inspecciones}
+
+\subsection{Dockerfile}
+
+\begin{verbatim}
+COPY pom.xml .
+RUN mvn -B -ntp dependency:go-offline
+COPY src ./src
+\end{verbatim}
+
+La primera línea copia el archivo de dependencias de Maven. La segunda
+descarga las dependencias en una capa que Docker puede reutilizar. La
+tercera copia el código fuente, así que un cambio en Java vuelve a ejecutar
+el empaquetado y puede conservar la capa de dependencias.
+
+La primera etapa usa Maven 3.9.13 con Java 21 para generar el JAR. La
+segunda usa Eclipse Temurin 21.0.9 para ejecutar ese JAR con el usuario
+\texttt{app}. El archivo \texttt{.dockerignore} limita el contexto al
+\texttt{pom.xml} y al código de \texttt{src}, con exclusiones para los
+archivos de entorno. Actuator comprueba la salud cada 10 segundos, con un
+máximo de 3 segundos por intento, 5 fallos consecutivos y 40 segundos de
+gracia al arrancar. Esta organización del Dockerfile sigue prácticas
+estudiadas para reducir el tamaño de imagen y el tiempo de construcción
+\cite{rosa2025dockerimages,rosa2024dockerfiles}.
+
+\subsection{Docker Compose}
+
+\begin{verbatim}
+depends_on:
+  db-inspecciones:
+    condition: service_healthy
+  turnos-stub:
+    condition: service_healthy
+restart: unless-stopped
+\end{verbatim}
+
+\texttt{depends\_on} declara los servicios que necesita Inspecciones.
+La primera condición espera a que PostgreSQL acepte conexiones con
+\texttt{pg\_isready}. La segunda espera una respuesta correcta del
+stub al consultar el turno 101. \texttt{restart} aplica la política de
+reinicio declarada para el contenedor.
+
+Los límites de memoria son 768 MiB por réplica de Inspecciones,
+512 MiB para PostgreSQL, 128 MiB para el gateway, 64 MiB para el
+stub y 256 MiB para Portainer.

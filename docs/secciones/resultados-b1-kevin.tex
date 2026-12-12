@@ -1,0 +1,41 @@
+% Generado por analysis/analizar.py
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B1, máquina de Kevin. Medianas por variante. El tamaño se convierte de bytes a MiB.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condición & $n$ & Tamaño (MiB) & Sin caché (s) & Con caché (s) & Arranque (s) \\
+\midrule
+Una etapa & 3 & 403,61 & 61,85 & 20,54 & 15,95 \\
+Multietapa & 3 & 118,18 & 52,36 & 15,94 & 16,16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Tamaño (MiB)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,black] coordinates {(1,403.606555938720703125) (1,403.60620880126953125) (1,403.60662841796875) (2,118.180454254150390625) (2,118.1804656982421875) (2,118.180461883544921875)};
+\addplot[only marks,mark=diamond*,black] coordinates {(1,403.606555938720703125) (2,118.180461883544921875)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Build sin caché (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,black] coordinates {(1,75.035) (1,61.85) (1,54.774) (2,72.769) (2,50.892) (2,52.361)};
+\addplot[only marks,mark=diamond*,black] coordinates {(1,61.85) (2,52.361)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Build con caché (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,black] coordinates {(1,26.011) (1,18.192) (1,20.542) (2,23.272) (2,15.94) (2,14.62)};
+\addplot[only marks,mark=diamond*,black] coordinates {(1,20.542) (2,15.94)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Arranque saludable (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,black] coordinates {(1,16.081) (1,15.948) (1,15.787) (2,21.128) (2,10.935) (2,16.158)};
+\addplot[only marks,mark=diamond*,black] coordinates {(1,15.948) (2,16.158)};
+\end{axis}
+\end{tikzpicture}
+\caption{B1, máquina de Kevin. Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}

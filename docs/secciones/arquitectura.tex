@@ -1,0 +1,29 @@
+\section{Arquitectura desplegada}
+
+El cliente entra por el gateway Nginx en el puerto 8080. El gateway
+pertenece a las redes \texttt{entrada} y \texttt{servicios}, y envía
+las solicitudes a Inspecciones por el puerto 8082. En la red
+\texttt{servicios}, Inspecciones también consulta al stub de Turnos y
+Pagos por el puerto 8081.
+
+Inspecciones se conecta a PostgreSQL por el puerto 5432 mediante la
+red interna \texttt{datos}. Los datos de PostgreSQL quedan en
+\texttt{pgdata-inspecciones}. Portainer está en la red \texttt{entrada},
+se abre en \texttt{127.0.0.1:9000} y usa el socket de Docker para consultar
+los contenedores. Su configuración se guarda en \texttt{portainer-data}.
+
+La Entrega 2 incluía los servicios de Inspecciones y Turnos y Pagos,
+cada uno con su base PostgreSQL \cite{pfc-e2}. En esta práctica se
+mantiene el recorrido del gateway a Inspecciones y se usa un stub para
+probar la consulta a Turnos y Pagos. Portainer permite revisar el estado
+de los contenedores durante las pruebas.
+
+\IfFileExists{figuras/arquitectura-desplegada.pdf}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{arquitectura-desplegada.pdf}
+    \caption{Contenedores, redes y volúmenes del despliegue de Inspecciones.}
+  \end{figure}
+}{}
+
+\input{secciones/contenerizacion}

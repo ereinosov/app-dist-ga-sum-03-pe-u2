@@ -14,3 +14,18 @@ distinto para que el empaquetado del código modificado se ejecute en
 cada medición con caché. El tiempo de arranque se calcula desde
 \texttt{StartedAt} hasta el fin de la comprobación que informa el estado
 saludable.
+
+\subsection{Resultado en el equipo de Kevin}
+
+La mediana del tamaño bajó de 403,61 a 118,18 MiB, una reducción
+del 70,7\,\%. En este equipo se cumplió la hipótesis del 40\,\%.
+La construcción sin caché pasó de 61,85 a 52,36 s y la construcción
+con caché, de 20,54 a 15,94 s. El arranque saludable pasó de
+15,95 a 16,16 s. Con tres repeticiones por variante, esa diferencia
+de 0,21 s es insuficiente para afirmar una mejora en el arranque.
+
+Para el PFC usaría la imagen multietapa por la reducción de tamaño y
+porque permite conservar las herramientas de compilación en la primera
+etapa. Los tiempos dependen de la conexión con el repositorio de
+dependencias, la carga de la máquina y el intervalo del healthcheck.
+Queda pendiente la comparación con la corrida de referencia de Bryan.
