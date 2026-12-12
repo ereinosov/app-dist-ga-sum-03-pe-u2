@@ -1,0 +1,81 @@
+% Generado por analysis/analizar.py
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B3, referencia (Bryan). Medianas de los valores disponibles por número de réplicas. El p95 se calcula por corrida.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condición & $n$ & Media (ms) & p95 (ms) & sol./s & Errores (\%) \\
+\midrule
+1 réplica & 3 & 14,64 & 36,40 & 1279,90 & 30,44 \\
+3 réplicas & 3 & 7,37 & 16,40 & 2675,60 & 0,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Latencia media (ms)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,11.11) (1,14.85) (1,14.64) (2,12.75) (2,6.36) (2,7.37)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,14.64) (2,7.37)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={p95 (ms)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,29.70) (1,41.40) (1,36.40) (2,30.50) (2,16.40) (2,15.60)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,36.40) (2,16.40)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Solicitudes por segundo},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,1765.5) (1,1210.3) (1,1279.9) (2,1497.0) (2,2974.2) (2,2675.6)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,1279.9) (2,2675.6)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Errores (\%)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,0.00) (1,30.44) (1,72.95) (2,0.00) (2,0.00) (2,0.00)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,30.44) (2,0.00)};
+\end{axis}
+\end{tikzpicture}
+\caption{B3, referencia (Bryan). Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B3, contraste (Eduardo). Medianas de los valores disponibles por número de réplicas. El p95 se calcula por corrida.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condición & $n$ & Media (ms) & p95 (ms) & sol./s & Errores (\%) \\
+\midrule
+1 réplica & 3 & 41,81 & 104,00 & 466,40 & 0,00 \\
+3 réplicas & 3 & 52,88 & 140,20 & 371,60 & 0,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Latencia media (ms)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,56.86) (1,41.81) (1,39.42) (2,53.05) (2,35.10) (2,52.88)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,41.81) (2,52.88)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={p95 (ms)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,128.00) (1,104.00) (1,98.00) (2,141.40) (2,82.90) (2,140.20)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,104.00) (2,140.20)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Solicitudes por segundo},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,348.9) (1,466.4) (1,498.8) (2,371.6) (2,565.3) (2,371.5)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,466.4) (2,371.6)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,ymax=1,xtick={1,2},xticklabels={1 réplica,3 réplicas},ylabel={Errores (\%)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,0.00) (1,0.00) (1,0.00) (2,0.00) (2,0.00) (2,0.00)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,0.00) (2,0.00)};
+\end{axis}
+\end{tikzpicture}
+\caption{B3, contraste (Eduardo). Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}

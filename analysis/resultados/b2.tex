@@ -1,0 +1,73 @@
+% Generado por analysis/analizar.py
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B2, referencia (Bryan). \texttt{000} indica que no hubo respuesta HTTP. GET (s) indica la espera de la respuesta tras la caída. Un guion indica un dato ausente o una recuperación fuera del plazo.}
+\begin{tabular}{@{}lrrp{.27\linewidth}lrr@{}}
+\toprule
+Fase & Rep. & HTTP & Código de error & Salud & Recup. (s) & GET (s) \\
+\midrule
+Caída de BD & 1 & 500 & \texttt{ERROR\_INTERNO} & unhealthy & 2,70 & 0,08 \\
+Caída de BD & 2 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 9,30 & 30,01 \\
+Caída de BD & 3 & 500 & \texttt{ERROR\_INTERNO} & unhealthy & 0,30 & 0,01 \\
+Caída de BD & 4 & 500 & \texttt{ERROR\_INTERNO} & unhealthy & 9,30 & 0,01 \\
+Caída de BD & 5 & 500 & \texttt{ERROR\_INTERNO} & unhealthy & 9,80 & 0,01 \\
+Caída del servicio & 1 & 502 & \texttt{--} & healthy & 11,20 & 1,02 \\
+Caída del servicio & 2 & 502 & \texttt{--} & healthy & 11,50 & 0,00 \\
+Caída del servicio & 3 & 502 & \texttt{--} & healthy & 11,50 & 0,00 \\
+Caída del servicio & 4 & 502 & \texttt{--} & healthy & 11,60 & 0,00 \\
+Caída del servicio & 5 & 502 & \texttt{--} & healthy & 11,50 & 0,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Caída de BD,Caída del servicio},ylabel={Recuperación (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,2.7) (1,9.3) (1,0.3) (1,9.3) (1,9.8) (2,11.2) (2,11.5) (2,11.5) (2,11.6) (2,11.5)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,9.3) (2,11.5)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Caída de BD,Caída del servicio},ylabel={Espera del GET (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,0.080326) (1,30.005579) (1,0.006991) (1,0.006332) (1,0.010502) (2,1.018025) (2,0.001418) (2,0.000770) (2,0.001086) (2,0.000789)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,0.010502) (2,0.001086)};
+\end{axis}
+\end{tikzpicture}
+\caption{B2, referencia (Bryan). Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B2, contraste (Eduardo). \texttt{000} indica que no hubo respuesta HTTP. GET (s) indica la espera de la respuesta tras la caída. Un guion indica un dato ausente o una recuperación fuera del plazo.}
+\begin{tabular}{@{}lrrp{.27\linewidth}lrr@{}}
+\toprule
+Fase & Rep. & HTTP & Código de error & Salud & Recup. (s) & GET (s) \\
+\midrule
+Caída de BD & 1 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 7,90 & 30,41 \\
+Caída de BD & 2 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 10,80 & 30,04 \\
+Caída de BD & 3 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 10,60 & 30,02 \\
+Caída de BD & 4 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 9,60 & 30,10 \\
+Caída de BD & 5 & 503 & \texttt{SERVICIO\_NO\_DISPONIBLE} & unhealthy & 10,70 & 30,02 \\
+Caída del servicio & 1 & 502 & \texttt{--} & healthy & 24,50 & 0,01 \\
+Caída del servicio & 2 & 502 & \texttt{--} & healthy & 23,80 & 0,01 \\
+Caída del servicio & 3 & 502 & \texttt{--} & healthy & 23,60 & 0,01 \\
+Caída del servicio & 4 & 502 & \texttt{--} & healthy & 24,00 & 0,01 \\
+Caída del servicio & 5 & 502 & \texttt{--} & healthy & 23,70 & 0,01 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Caída de BD,Caída del servicio},ylabel={Recuperación (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,7.9) (1,10.8) (1,10.6) (1,9.6) (1,10.7) (2,24.5) (2,23.8) (2,23.6) (2,24.0) (2,23.7)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,10.6) (2,23.8)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Caída de BD,Caída del servicio},ylabel={Espera del GET (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,30.408534) (1,30.039484) (1,30.024984) (1,30.102386) (1,30.016429) (2,0.010679) (2,0.012627) (2,0.008991) (2,0.009574) (2,0.008162)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,30.039484) (2,0.009574)};
+\end{axis}
+\end{tikzpicture}
+\caption{B2, contraste (Eduardo). Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}

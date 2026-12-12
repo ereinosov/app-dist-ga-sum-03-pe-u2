@@ -1,0 +1,44 @@
+% !TEX root = ../main.tex
+% Sección de Eduardo: conclusiones cuantificadas.
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+Las cifras son medianas de las corridas oficiales; B1 se midió en las máquinas de Bryan y de
+Kevin, y B2 y B3, en las de Bryan (referencia) y de Eduardo (contraste).
+
+\begin{itemize}
+  \item \textbf{B1.} La imagen multietapa pesó menos en las dos máquinas: 374,6~MiB frente a
+        1\,032,4 con una etapa (63,7\,\% menos) en la de Bryan, y 118,2 frente a 403,6~MiB
+        (70,7\,\% menos) en la de Kevin. Se cumplió la hipótesis de al menos 40\,\%. El build sin
+        caché bajó 9,4\,\% y 15,3\,\%, y el build con caché, 17,5\,\% y 22,4\,\%. El arranque
+        saludable no cambió: 10,39 frente a 10,40~s y 15,95 frente a 16,16~s. Con tres
+        repeticiones por variante, esa diferencia no permite afirmar una mejora.
+  \item \textbf{B2, caída de la base.} \texttt{inspecciones} quedó \texttt{unhealthy} en las 10
+        caídas, pero el cliente recibió un 500 en menos de 0,1~s en 4 y un 503 tras unos 30~s en
+        6. El primer 200 llegó a los 9,3~s de mediana en la referencia (5 de 5 dentro de 10~s) y
+        a los 10,6~s en el contraste (2 de 5).
+  \item \textbf{B2, caída del servicio.} El gateway respondió 502 de inmediato en las 10
+        terminaciones del proceso, y Docker devolvió el servicio a estado saludable sin
+        intervención en las 10: a los 11,5~s de mediana en la referencia y a los 23,8~s en el
+        contraste. La diferencia de unos 12~s es del orden del intervalo de healthcheck, de
+        10~s; la lectura queda por confirmar registrando el instante en que la aplicación queda lista.
+  \item \textbf{B3.} Los resultados dependen de la máquina. Con 4 CPU, tres réplicas rindieron
+        371,6~rps frente a 466,4 de una réplica (razón 0,80). Con 16 CPU, la mediana pasó de
+        1\,279,9 a 2\,675,6~rps (razón 2,09), pero esa cifra incluye una corrida con
+        72,95\,\% de errores; frente a la única corrida con una réplica sin errores, las razones
+        van de 0,85 a 1,68. Con tres réplicas no hubo errores en ninguna de las 6 mediciones;
+        con una réplica hubo errores en 2 de 3 corridas de la referencia, cuya causa queda por determinar.
+  \item \textbf{Escalado.} En las dos máquinas, la medición con tres réplicas posterior a un
+        escalado fue menor que la hecha con las tres ya activas (4 comparaciones de 4), así que
+        parte de la diferencia medida puede ser arranque en frío y no capacidad.
+  \item \textbf{Hipótesis.} Ninguna de las 7 hipótesis de B2 y B3 se cumplió en las dos
+        máquinas: H2.3b, H3.1 y H3.2 se cumplen solo en la de contraste; H2.2, solo en la de
+        referencia; H2.1 y H3.3 se cumplen en parte, y H2.3 se refutó en el piloto. Los
+        umbrales absolutos escritos antes de medir no se trasladaron entre máquinas.
+\end{itemize}
+
+Para el PFC se conserva \texttt{restart: unless-stopped} y la imagen multietapa. No se
+recomienda añadir réplicas de Inspecciones en un equipo de 4 CPU. En uno de 16 CPU, la
+decisión queda abierta hasta repetir B3 guardando el código de estado de cada respuesta y
+midiendo después de un calentamiento posterior al escalado.

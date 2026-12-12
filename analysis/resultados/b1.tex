@@ -1,0 +1,41 @@
+% Generado por analysis/analizar.py
+\begin{table}[H]
+\centering\small\setlength{\tabcolsep}{3pt}
+\caption{B1, referencia (Bryan). Medianas por variante. El tamaño se convierte de bytes a MiB.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condición & $n$ & Tamaño (MiB) & Sin caché (s) & Con caché (s) & Arranque (s) \\
+\midrule
+Una etapa & 3 & 1032,44 & 38,47 & 10,00 & 10,39 \\
+Multietapa & 3 & 374,63 & 34,86 & 8,25 & 10,40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Tamaño (MiB)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,1032.4418697357177734375) (1,1032.44113445281982421875) (1,1032.4411029815673828125) (2,374.6249847412109375) (2,374.62501811981201171875) (2,374.6250476837158203125)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,1032.44113445281982421875) (2,374.62501811981201171875)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Build sin caché (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,39.632) (1,38.154) (1,38.471) (2,35.103) (2,32.898) (2,34.855)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,38.471) (2,34.855)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Build con caché (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,9.998) (1,9.811) (1,10.054) (2,8.27) (2,7.872) (2,8.246)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,9.998) (2,8.246)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.48\linewidth,height=5cm,xmin=.5,xmax=2.5,ymin=0,xtick={1,2},xticklabels={Una etapa,Multietapa},ylabel={Arranque saludable (s)},tick label style={font=\scriptsize},label style={font=\small},ymajorgrids,grid style={gray!20}]
+\addplot[only marks,mark=o,blue!75!black] coordinates {(1,10.414) (1,10.392) (1,10.378) (2,10.398) (2,10.397) (2,10.384)};
+\addplot[only marks,mark=diamond*,red!75!black] coordinates {(1,10.392) (2,10.397)};
+\end{axis}
+\end{tikzpicture}
+\caption{B1, referencia (Bryan). Cada círculo representa una corrida y el rombo marca la mediana.}
+\end{figure}
