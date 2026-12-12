@@ -152,7 +152,7 @@ El resultado es `docs/main.pdf`. Se ejecuta `pdflatex` dos veces después de `bi
 
 ## Video de demostración
 
-<!-- Enlace. -->
+Video de respaldo con los cuatro integrantes: demostración del sistema y del experimento B3. Está en YouTube como no listado: <https://youtu.be/6LZy9yKvQdQ>
 
 ## Fuentes de diseño
 
