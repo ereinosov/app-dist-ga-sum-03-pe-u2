@@ -178,3 +178,8 @@ Integré en `main.tex` los aportes y declaraciones de Bryan y Eduardo, añadí m
 Comparé mi corrida de B1 con la de referencia de Bryan. La imagen multietapa redujo la mediana del tamaño un 70,7 % en mi equipo y un 63,7 % en el suyo. Los tiempos de construcción bajaron en ambos equipos y el tiempo hasta el estado saludable cambió poco. Dejé la comparación en el informe y aclaré en el README de B1 qué CSV corresponde a cada corrida.
 
 Preparé el diagrama del despliegue en draw.io y subí el archivo editable y el PDF. También guardé en `evidencias/kevin/` las capturas de Docker Compose, B1 y la ejecución de la colección de Postman. La ejecuté con Newman contra mi despliegue local y pasaron las 33 comprobaciones de las 9 solicitudes.
+
+
+## 12 de diciembre de 2026 · Bryan Lombeida
+
+Añadí a mi fila de la tabla de aportes el enlace al commit `325a3d1`, donde publiqué mi documentación individual. Tras la observación de Carlos, sustituí la referencia de Li et al. por el artículo de acceso abierto de Colarusso et al. (DOI `10.1002/spe.3317`) y actualicé la cita en la sección de implementación. Mantuve la referencia de PostgreSQL y aclaré que `X-Request-Id` permite correlacionar una solicitud con su respuesta de error, pero no instrumenta trazas distribuidas. Con apoyo de ChatGPT con el modelo Sol 6.2 ayudandome agilizar la busqueda de referencias.

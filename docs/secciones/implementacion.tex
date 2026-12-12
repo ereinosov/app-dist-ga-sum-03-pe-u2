@@ -167,9 +167,9 @@ la API. Está acotado al controlador de Inspecciones.
 \texttt{ErrorResponse} incluye
 \texttt{codigo}, \texttt{mensaje} e \texttt{idSolicitud}. Este último
 conserva la cabecera \path{X-Request-Id} si tiene valor, o utiliza un UUID
-generado localmente. El identificador facilita correlacionar solicitudes
-durante el diagnóstico, sin instrumentar por sí solo trazas distribuidas
-\cite{bryanLiObservability}.
+generado localmente. El identificador permite correlacionar una solicitud
+con su respuesta de error durante el diagnóstico. Este mecanismo no
+instrumenta trazas distribuidas como las estudiadas en \cite{bryanColarussoTracing}.
 
 Los fallos de conexión a PostgreSQL que el manejador reconoce se
 traducen a 503 (\path{SERVICIO_NO_DISPONIBLE}) según los acuerdos de
