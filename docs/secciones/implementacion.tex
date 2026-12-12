@@ -1,0 +1,194 @@
+% !TEX root = ../main.tex
+\section{Implementación de MS-02 Inspecciones}
+\label{sec:bryan-implementacion}
+
+\subsection{Arquitectura interna}
+
+MS-02 registra el inicio de una inspección técnica vehicular, permite
+consultarla y controla el avance de su estado. Se implementó con Java~21,
+Spring Boot~3.5.16 y Maven. Spring MVC atiende las solicitudes y Spring
+Data JPA persiste las inspecciones en PostgreSQL~17.7.
+
+\texttt{controllers} valida el contrato HTTP y asigna los estados de
+respuesta; \texttt{dtos} define los datos de entrada y salida sin exponer
+la entidad ni su clave de idempotencia. \texttt{services} aplica las reglas
+del turno y las transiciones; \texttt{models} representa la entidad y sus
+estados; \texttt{repositories} concentra el acceso a PostgreSQL.
+\texttt{client} adapta las respuestas de Turnos y Pagos y \texttt{config}
+define su cliente HTTP y sus tiempos de espera. \texttt{exception}
+traduce los fallos de la operación a respuestas de la API. Las solicitudes
+entran por el gateway y pasan por el filtro JWT descrito en la sección
+de seguridad.
+
+\subsection{Persistencia e integridad}
+
+La entidad \texttt{Inspeccion} se mapea a la tabla \texttt{inspecciones}.
+\texttt{inspeccionId} (\texttt{inspeccion\_id}) es la clave primaria UUID
+generada por JPA; \texttt{turnoId} (\texttt{turno\_id}) identifica el turno
+y \texttt{autorizacionId} (\texttt{autorizacion\_id}) vincula el UUID que
+devuelve Turnos. \texttt{estado} persiste el nombre del enumerado
+\texttt{EstadoInspeccion}, con valor inicial \texttt{INICIADA}.
+\texttt{idempotencyKey} se conserva en \texttt{idempotency\_key}, de
+hasta 128 caracteres.
+
+\texttt{schema.sql} declara campos obligatorios, restricciones
+\texttt{UNIQUE} independientes para el turno y la clave, y comprobaciones
+del turno positivo, los estados admitidos y el formato de la clave.
+Java puede rechazar una entrada inválida antes de acceder a la base,
+pero las restricciones SQL también se aplican cuando dos solicitudes
+compiten por insertar una fila. Hibernate valida el esquema al arrancar
+mediante \texttt{ddl-auto=validate}; PostgreSQL conserva los registros
+en su volumen, independientemente del ciclo de vida de Inspecciones.
+
+\subsection{Correspondencia con OpenAPI}
+
+La tabla~\ref{tab:bryan-endpoints} contrasta el contrato de referencia
+\cite{formtl03}, adaptado en \path{docs/api/openapi.yaml}, con los métodos
+de \texttt{InspeccionController}. Los permisos de la última columna
+corresponden al filtro JWT del despliegue. Las tres operaciones exitosas
+devuelven \texttt{inspeccionId}, \texttt{turnoId},
+\texttt{autorizacionId} y \texttt{estado}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Operaciones REST implementadas y respuestas del contrato.}
+  \label{tab:bryan-endpoints}
+  \begin{tabularx}{\linewidth}{@{}p{.25\linewidth}*{2}{>{\raggedright\arraybackslash}X}
+      >{\raggedright\arraybackslash}p{.16\linewidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Método y ruta & Entrada & Operación y éxito & Errores HTTP & Permiso JWT \\
+    \midrule
+    \textbf{POST}\newline \path{/api/v1/inspecciones} &
+      JSON con \texttt{turnoId} entero positivo y cabecera \path{Idempotency-Key}. &
+      Registrar el inicio: \textbf{201} si crea; \textbf{200} si repite. &
+      400, 401, 403, 404, 409, 500, 502, 503, 504 &
+      \path{inspecciones:crear} \\
+    \textbf{GET}\newline \path{/api/v1/inspecciones/{inspeccionId}} &
+      UUID en la ruta. &
+      Consultar el estado vigente: \textbf{200}. &
+      400, 401, 403, 404, 500 &
+      \path{inspecciones:consultar} \\
+    \textbf{PATCH}\newline \path{/api/v1/inspecciones/{inspeccionId}} &
+      UUID y JSON con solo \texttt{estado}: \path{EN_EJECUCION} o \texttt{FINALIZADA}. &
+      Actualizar el estado: \textbf{200}. &
+      400, 401, 403, 404, 409, 500 &
+      \path{inspecciones:actualizar} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Los códigos de error de la tabla corresponden al contrato OpenAPI
+vigente. Durante las mediciones de B2 se observó adicionalmente
+una respuesta HTTP 503 al consultar una inspección con PostgreSQL
+detenido. Este comportamiento evidencia una diferencia entre
+las respuestas documentadas para GET y las observadas durante
+la ejecución.
+
+\subsection{Comunicación con Turnos y Pagos}
+
+Ante un POST nuevo, \texttt{TurnosClient} consulta de forma síncrona
+\path{/turnos/{turnoId}/estado} mediante \texttt{RestClient}.
+\texttt{TurnosProperties} y \texttt{RestClientConfig} configuran
+1000~ms para conectar y 2000~ms para leer. El cliente verifica el estado
+HTTP, la correspondencia del identificador, la presencia de los tres
+indicadores y, cuando el turno es elegible, el UUID de autorización.
+La tabla~\ref{tab:bryan-stub} describe el comportamiento en un POST
+nuevo, sin conflictos de claves ni turnos ya registrados localmente.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Casos del stub y respuesta de Inspecciones.}
+  \label{tab:bryan-stub}
+  \begin{tabularx}{\linewidth}{@{}lXlX@{}}
+    \toprule
+    Turno & Respuesta del stub & HTTP del POST & Código de error \\
+    \midrule
+    101, 102, 103 & 200, turno válido & 201 & --- \\
+    201 & 200, pago no confirmado & 409 & \path{PAGO_NO_CONFIRMADO} \\
+    202 & 200, turno no habilitado & 409 & \path{TURNO_NO_HABILITADO} \\
+    203 & 200, turno ya autorizado & 409 & \path{TURNO_YA_AUTORIZADO} \\
+    301 & 200, texto en lugar de JSON válido & 502 & \path{RESPUESTA_TURNOS_INVALIDA} \\
+    Otros & 404, turno inexistente & 404 & \path{TURNO_INEXISTENTE} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Un fallo de acceso distinto de un timeout reconocido se traduce a
+503 (\path{SERVICIO_NO_DISPONIBLE}); si la excepción contiene
+\texttt{SocketTimeoutException}, el cliente devuelve 504
+(\path{TURNOS_TIEMPO_AGOTADO}). El stub no simula demoras y el 504
+no fue verificado mediante una prueba de demora controlada.
+
+\subsection{Idempotencia, transacciones y concurrencia}
+
+El controlador exige una \path{Idempotency-Key} de 1 a 128 caracteres:
+letras ASCII, dígitos, punto, guion o guion bajo. Antes de llamar a
+Turnos, el servicio busca la clave persistida. Para la misma clave y el
+mismo \texttt{turnoId}, reconstruye la representación original con los
+mismos identificadores y estado \texttt{INICIADA}, y responde 200 incluso
+si un PATCH posterior cambió el estado vigente. Usar la clave con otro
+turno produce 409 (\path{CLAVE_REUTILIZADA}); otra clave para un turno
+ya registrado produce 409 (\path{TURNO_YA_AUTORIZADO}).
+
+El método \texttt{crear} no abre una transacción que abarque la llamada
+HTTP. El repositorio usa \texttt{saveAndFlush} para ejecutar el INSERT
+en su transacción y detectar conflictos al escribir. Si se produce
+\texttt{DataIntegrityViolationException}, el servicio vuelve a consultar
+la clave y el turno para resolver un reintento concurrente o clasificar
+el conflicto; si no puede identificarlo, propaga la excepción.
+La restricción SQL impide duplicar filas, pero no evita que dos
+solicitudes lleguen a consultar Turnos antes de competir por el INSERT.
+
+\texttt{actualizarEstado} sí es \texttt{@Transactional}.
+\texttt{findByIdForUpdate} toma un bloqueo \path{PESSIMISTIC_WRITE}
+sobre la fila antes de leer y validar el estado. La entidad gestionada
+se actualiza al confirmar la transacción, de forma que otra actualización
+que compita por la misma fila debe esperar al cierre de la primera
+\cite{bryanPostgresqlLocking}. No se realizaron pruebas intensivas de
+escrituras concurrentes.
+
+\subsection{Reglas de negocio y trazabilidad}
+
+El registro requiere pago confirmado, turno habilitado y ausencia de
+autorización previa. Las únicas transiciones admitidas son
+\texttt{INICIADA} \(\to\) \path{EN_EJECUCION} \(\to\)
+\texttt{FINALIZADA}; saltar o repetir un estado produce 409
+(\path{TRANSICION_INVALIDA}). Una clave o un JSON inválidos, un UUID
+mal formado o un estado fuera de los admitidos por PATCH producen 400
+(\path{SOLICITUD_INVALIDA}). Un UUID válido sin registro produce 404
+(\path{INSPECCION_INEXISTENTE}).
+
+\texttt{InspeccionException} transporta el estado HTTP, el código y el
+mensaje. El manejador \texttt{GlobalExceptionHandler} transforma esas
+excepciones, entradas ilegibles y fallos de persistencia en respuestas de
+la API. Está acotado al controlador de Inspecciones.
+\texttt{ErrorResponse} incluye
+\texttt{codigo}, \texttt{mensaje} e \texttt{idSolicitud}. Este último
+conserva la cabecera \path{X-Request-Id} si tiene valor, o utiliza un UUID
+generado localmente. El identificador facilita correlacionar solicitudes
+durante el diagnóstico, sin instrumentar por sí solo trazas distribuidas
+\cite{bryanLiObservability}.
+
+Los fallos de conexión a PostgreSQL que el manejador reconoce se
+traducen a 503 (\path{SERVICIO_NO_DISPONIBLE}) según los acuerdos de
+integración; los fallos internos no clasificados reciben 500
+(\path{ERROR_INTERNO}). El detalle técnico se registra en el servicio,
+sin devolver la traza al cliente. En B2 se observaron tanto 500 como
+503 al detener PostgreSQL; la medición no identifica por sí sola la
+causa concreta de cada respuesta.
+
+\subsection{Validación funcional}
+
+El 10 de diciembre de 2026 se ejecutaron nueve solicitudes en Postman
+con 33 aserciones aprobadas, más 37 comprobaciones HTTP complementarias.
+El total fue de 46 solicitudes o comprobaciones aprobadas y ningún
+fallo registrado en esa matriz; las aserciones no se suman de nuevo.
+Se verificaron POST, GET y PATCH, reintentos y conflictos de idempotencia,
+reglas de Turnos, transiciones, entradas inválidas y rechazos por token
+ausente, vencido o sin permisos. Las evidencias están en
+\path{evidencias/bryan/}, de \path{bryan_postman_01_2026-12-10.png}
+a \path{bryan_postman_09_2026-12-10.png}. Esta validación funcional
+no sustituye las pruebas de carga de B3, en las que se observaron
+errores en dos mediciones con una réplica.

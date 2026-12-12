@@ -157,3 +157,10 @@ pendiente la corrida de referencia de Bryan.
 En B2 completé las diez mediciones. PostgreSQL recuperó el acceso en diez segundos o menos en los cinco intentos, según el cronómetro del script, mientras que Inspecciones logró cinco reinicios automáticos con una mediana de recuperación de 11,5 segundos. En B3 obtuve un factor de rendimiento de 2,090 al comparar los RPS medianos de una y tres réplicas, observando errores en dos mediciones con una réplica. En B1 comprobé una reducción del 63,71 % en el tamaño mediano de la imagen multietapa.
 
 Conservé los CSV originales y sus respaldos, registré nuevas evidencias experimentales, corregí la nomenclatura de las capturas de Postman y Portainer y sustituí una evidencia que exponía el secreto JWT anterior. Utilicé OpenCode como apoyo para ejecutar los experimentos, verificar la integridad de los datos y calcular los estadísticos. Finalmente, dejé el sistema saludable con una réplica de Inspecciones y los registros de PostgreSQL intactos. Utilicé ChatGPT Sol 6.2 como apoyo interpretar a fondo las mediciones, comprobar los datos y calcular los estadísticos.
+
+## 12 de diciembre de 2026 · Bryan Lombeida
+Elaboré la documentación individual del microservicio MS-02 Inspecciones, describiendo su arquitectura interna, persistencia, comunicación con Turnos y Pagos, idempotencia, control de concurrencia, reglas de negocio y manejo de excepciones. Incorporé una tabla de correspondencia entre las operaciones REST implementadas y el contrato OpenAPI.
+
+Preparé dos referencias bibliográficas relacionadas con las decisiones técnicas, mi declaración individual de uso de inteligencia artificial y la tabla de aportes con los enlaces a los commits publicados.
+
+Utilicé ChatGPT con el modelo Sol 6.2 como apoyo para ordenar ideas y comprobar la documentación mediante la compilación de una copia temporal del informe LaTeX.
